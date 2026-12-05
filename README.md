@@ -192,16 +192,19 @@ speed-up, cutting the full 40,000-step run from ~115 to ~43 GPU-hours:
 | notebooks `euno-data-prep` + `euno-data-prep-tpu` | download, clean and tokenize the corpus in two halves, in parallel |
 | notebook `euno-bench` | training-speed comparison on one T4 (`scripts/bench_cuda.py`) |
 | notebook `euno-pretrain` | Stage 1 on 2× T4 with `torchrun` (DDP), ~11 h per session, resumable |
+| notebook `euno-ckpt-relay` (CPU, ~20 s) | copies the last session's checkpoint into its own output for the next session |
 
 ```bash
 .venv/bin/python kaggle/build_code_dataset.py && .venv/bin/kaggle datasets version -p kaggle/build/euno-code -m "update"
+.venv/bin/kaggle kernels push -p kaggle/ckpt_relay                       # after each session: hand over the checkpoint
 .venv/bin/kaggle kernels push -p kaggle/pretrain --accelerator NvidiaTeslaT4
 .venv/bin/kaggle kernels status parixitsinghbalot/euno-pretrain
 .venv/bin/python scripts/kaggle_watch.py train          # live progress view in the terminal
 ```
 
-From the second session on, `kaggle/pretrain/kernel-metadata.json` lists `euno-pretrain` itself as an input, so each
-session finds the previous `ckpt_last.pt` and resumes. To download files from a finished session while a newer one is
+From the second session on, `euno-pretrain` takes `euno-ckpt-relay` as an input, finds the previous `ckpt_last.pt`
+there and resumes. (Listing `euno-pretrain` as its own input also works in principle, but the relay keeps each
+session's input fixed and was simpler to debug during a long GPU queue.) To download files from a finished session while a newer one is
 running, name the version: `kaggle kernels output parixitsinghbalot/euno-pretrain/2 -p <dir>`.
 
 </details>
@@ -238,7 +241,9 @@ A local web app (`scripts/chat_web.py`) that streams every denoising step from t
 - **Speed presets:** Fast (16 steps), Balanced (64) or Careful (160), plus full control of length, block size,
   temperature, top-p, repetition penalty and guidance.
 - **Two modes:** Chat, or Continue text for pretraining checkpoints that haven't learned the chat format yet.
-- **Logo:** a 5×5 pixel "E" that dissolves into noise while the model thinks and re-forms when it is done.
+- **Chat history:** click the logo (top left) to open past conversations; reopen, continue, or delete them.
+  Chats are saved in your browser (`localStorage`), with Replay and Heatmap still working on reopened replies.
+- **Logo:** an open orange "C" that spins while the model is writing and stops when the reply is done.
 
 ## Quick start
 

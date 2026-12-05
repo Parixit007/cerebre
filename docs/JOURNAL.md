@@ -112,3 +112,103 @@ colour-blindness and contrast checks.
 **Problems** — Screenshots of the chat UI came out half-animated or slow when the browser tab was in the
 background; retook them with the tab in front.
 **Decisions** — The denoising figure uses one sample chosen from six seeds and says so in the caption.
+
+### 18:33–18:52 · GPU queue investigation, checkpoint relay
+**Problems** — Session 2 (version 4) had been queued for 1 h 40 min. Two possible causes: Kaggle's 2× T4 queue is
+full, or the notebook listing its own output as an input was blocking the start.
+**Done**
+- Pushed `euno-gpu-probe`, a 1-minute GPU notebook with no inputs at all. It also stayed queued (13+ min), even
+  after cancelling session 2. So the cause is congestion in Kaggle's 2× T4 queue (Saturday, right after the weekly
+  quota reset), not our setup. Cancelled the probe.
+- Added `euno-ckpt-relay` (CPU, ran in 20 s): copies the newest `ckpt_last.pt` (1.6 GB), logs and EMA snapshots from
+  `euno-pretrain` into its own output. `euno-pretrain` now takes the relay as input instead of itself, so each
+  session's input is fixed and easy to check.
+- Pushed session 2 again as version 5 (18:51), resuming from the relay. Queued.
+**Results** — The relay confirmed session 1's checkpoint is intact and readable on Kaggle.
+**Decisions** — Wait in the queue (waiting costs no quota). After each session: run the relay, then push the next
+session. If T4 queues stay this long, porting training to Kaggle's TPU (separate queue, 20 h/week) becomes worth it.
+
+## 2026-12-06 (Sunday)
+
+### 02:15–02:30 · Session 2 finally starts
+**Problems** — Session 2 (version 5) was still queued after 7½ hours. The background watcher had also stopped
+overnight after a network drop on the Mac.
+**Done**
+- Checked Kaggle's quota API: it reports a 6-hour GPU allowance for this week (Settings page still says 30 hours,
+  0 used).
+- Tested whether a short time limit helps: a 1-minute GPU probe with a 10-minute limit still stayed queued for 10+
+  minutes, even with session 2 cancelled. So the 6-hour figure was not what blocked it.
+- A TPU probe started instantly, but it turned out to run on a plain CPU (no TPU devices visible), so it proved
+  nothing about TPUs.
+- Cancelled the GPU probe and pushed session 2 again (version 6, resuming via `euno-ckpt-relay`): it started
+  **immediately** (02:28).
+**Results** — Training is running again. The ~10-hour wait was Kaggle's 2× T4 queue on Saturday (the day the weekly
+quota resets).
+**Decisions** — Next time a session sits in the queue for more than ~2 hours, cancel it and push it again.
+
+### 02:32 · Session 2 resumed correctly
+**Results** — Both T4 GPUs found, token data copied in 0.9 min, resumed from the relay at **step 10,051**
+(1.31B tokens seen). First logged step 10,075: loss 3.76 (in line with session 1's end), 26,495 tokens/s during
+compilation warm-up (session 1 also started below full speed). Session 2 should stop around 13:30 IST near step
+~20,000; then run the relay and push session 3.
+
+### UI round 4 · Cerebre name, orange theme, setting descriptions
+**Done** (chat UI only; code, files and other docs still say EUNO for now)
+- Renamed the visible UI to **Cerebre**: page title, header wordmark (with its scramble effect), message-box text;
+  the pixel logo is now a 5×5 "C".
+- New colours: black background, dark orange `#d9480f`, bright orange `#ff7a00` and light orange `#ffa94d`;
+  text stays near-white so it is readable. Send and Load buttons are bright orange.
+- While a reply is written, only the block being written shows shimmering (orange) noise; the grey noise of later
+  blocks is hidden. Committed words still flash orange and settle to white.
+- Every setting now has a plain-language description plus tags for its effect on speed and quality (reply length,
+  steps, block size, temperature, top-p, repetition penalty, guidance, checkpoint/EMA, presets, display toggles).
+**Decisions** — Rename the rest of the project (code, README, Kaggle items) later, as the user asked.
+
+### UI round 5 · fewer gradients, new logo
+**Done**
+- Replaced decorative gradients with solid colours: headline accent, progress bar, message-box focus border, Stop
+  button, speed number; removed the spinning gradient ring around the reply icon. Only the heatmap legends keep a
+  colour ramp, because they show a scale.
+- New logo (no more pixel dots): a solid bright-orange rounded tile with a black "C" arc and a black dot sitting in
+  the C's opening, the next word about to land. While Cerebre is writing, the arc spins and shortens and the dot
+  disappears; when the reply is done, the dot pops back into the gap. Used in the header and as the reply icon.
+
+### Logo exploration (in progress)
+**Done** — Showed 12 logo concepts in chat; the user liked "Radar". Iterations: removed the sweep line and dots,
+fixed a bug where the expanding ping ring lost its rotation and crossed the C's opening, then removed the ping ring.
+Current candidate **11c · Three rings**: three concentric open orange rings (radii 18 / 12.5 / 7, bright / dark /
+bright orange) forming a C, pulsing from the inside out while thinking. Not yet in the chat UI.
+**Next** — Session 2 (Kaggle) should stop around 13:30 IST on 2026-12-06 near step ~20,000: check it, run
+`euno-ckpt-relay`, then push session 3.
+
+### Logo chosen: spinning C
+**Decisions** — The user picked **11e · Spinning C**: a single bold open orange ring forming a C, opening on the
+right. No pulse.
+**Done** — Put it in the chat UI (header at 24 px, next to each reply at 20 px). It spins while Cerebre is writing
+and stops, opening back on the right, when the reply is done. Replaced the orange-tile logo; README's UI bullet
+updated. Tested in the browser pane.
+
+### UI round 6 · chat history panel
+**Done**
+- The header logo + name is now a button that opens a **Chats** panel on the left; the header logo no longer
+  animates while a reply is written (only the small logo next to the reply spins).
+- Chat history: every conversation is saved in the browser (`localStorage`, key `cerebre-chats`) with its title
+  (first message), time and message count, grouped Today / Previous 7 days / Older. Click to reopen and continue,
+  trash icon to delete (asks first), "New chat" in the panel and the header. Reopened replies keep Replay and
+  Heatmap (each reply's denoising record is saved too, ~7 KB per reply; if storage fills up, the oldest chats drop
+  their replay data first).
+- Model context now comes from the open chat's own turns, so switching chats switches what the model remembers;
+  Retry replaces the reply in the saved chat.
+**Results** — Tested in the browser pane: header logo still while busy; two chats saved and listed; reopening restored
+all messages with working Replay/Heatmap; chat-mode history sent correctly (0 turns, then 2; Retry also 2); delete
+works. Test chats removed afterwards.
+
+### UI round 7 · headline
+**Done** — "all at once." now has a dark-to-bright orange gradient. The first headline line cycles every ~2.8 s
+through "Every word," → Think → Write → Create → Explain → Imagine → Learn → Answer, each change scrambling and
+resolving like the model's text. Removed the "masked diffusion · trained from scratch" tagline from the header.
+
+### 04:01 · Session 2 check
+**Results** — Step 11,550 (1.51B tokens seen), loss 3.57, 35,249 tokens/s (slightly faster than session 1).
+Validation loss (EMA): 3.540 at 10,500 → 3.529 at 11,000 → 3.518 at 11,500, still falling. On track to stop near
+step ~20,900 around 13:25 IST.

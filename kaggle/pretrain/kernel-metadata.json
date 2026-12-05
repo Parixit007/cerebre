@@ -15,6 +15,6 @@
   "kernel_sources": [
     "parixitsinghbalot/euno-data-prep",
     "parixitsinghbalot/euno-data-prep-tpu",
-    "parixitsinghbalot/euno-pretrain"
+    "parixitsinghbalot/euno-ckpt-relay"
   ]
 }

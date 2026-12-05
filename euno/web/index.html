@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EUNO</title>
+<title>Cerebre</title>
 <style>
 :root {
-  --bg: #0b0a09; --bg2: #151311; --surface: rgba(255,240,220,.035); --surface2: rgba(255,240,220,.065);
-  --line: rgba(255,236,210,.09); --line2: rgba(255,236,210,.16);
-  --ink: #f5ecdc; --ink2: #d6cab5; --muted: #8e8577; --faint: #4b463f;
-  --a1: #f2936b; --a2: #ffbe9a; --a3: #f6e4c8; --accent: var(--a1);
-  --grad: linear-gradient(100deg, var(--a1), var(--a2) 50%, var(--a3));
-  --danger: #ff7b6b; --ok: #ffbe9a;
+  --bg: #060504; --bg2: #120e0b; --surface: rgba(255,150,70,.035); --surface2: rgba(255,150,70,.07);
+  --line: rgba(255,160,90,.10); --line2: rgba(255,160,90,.19);
+  --ink: #f6f1ec; --ink2: #d3c7bc; --muted: #8c7f73; --faint: #4a3f36;
+  --a1: #d9480f; --a2: #ff7a00; --a3: #ffa94d; --accent: var(--a2);
+  --danger: #ff5a4f; --ok: #ff7a00;
   --shadow: 0 20px 60px -20px rgba(0,0,0,.8), 0 0 0 1px var(--line);
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
@@ -32,15 +31,14 @@ button:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-
 .app { position: relative; z-index: 2; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: .14em; font-size: 14px; }
-.logo { --px: 3px; display: grid; grid-template-columns: repeat(5, var(--px)); grid-auto-rows: var(--px);
-        gap: calc(var(--px) * .42); flex: none; width: max-content; }
-.logo i { border-radius: calc(var(--px) * .3); background: var(--faint); opacity: .28;
-          transition: background-color .18s, opacity .18s, transform .18s, box-shadow .18s; }
-.logo i.on { opacity: 1; background: color-mix(in oklab, var(--a1), var(--a3) var(--k));
-             box-shadow: 0 0 calc(var(--px) * 1.6) color-mix(in oklab, color-mix(in oklab, var(--a1), var(--a3) var(--k)) 45%, transparent); }
-.logo.scr i.on { transform: scale(.82); }
-.word { display: inline-block; min-width: 4.1em; }
-.brand { cursor: default; }
+.logo { --sz: 24px; display: block; width: var(--sz); height: var(--sz); flex: none; }
+.logo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.logo .ring { transform-box: view-box; transform-origin: 24px 24px; }
+.logo .arc { fill: none; stroke: var(--a2); stroke-width: 6; stroke-linecap: round; }
+.logo.scr .ring { animation: spin 1.1s linear infinite; }
+.word { display: inline-block; min-width: 7.4em; }
+.brand { cursor: pointer; padding: 6px 10px 6px 6px; margin-left: -6px; border-radius: 12px; transition: background .15s; }
+.brand:hover { background: var(--surface2); }
 .brand small { font-weight: 450; letter-spacing: .02em; color: var(--muted); font-size: 12.5px; }
 .spacer { flex: 1; }
 .xchip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 99px;
@@ -61,7 +59,9 @@ header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 .hero .canvas .t.m.act { opacity: .62; color: color-mix(in srgb, var(--a1) 55%, var(--muted)); }
 .hero .eyebrow { font: 500 11.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
 .hero h1 { font-size: clamp(30px, 5.2vw, 46px); line-height: 1.08; letter-spacing: -.025em; margin: 16px 0 14px; font-weight: 680; }
-.hero h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 .g { background: linear-gradient(90deg, var(--a1), var(--a2) 55%, var(--a3)); -webkit-background-clip: text;
+              background-clip: text; color: transparent; }
+.hero h1 .rot { display: inline-block; min-height: 1.08em; }
 .hero .demo { font-size: 17px; color: var(--ink2); min-height: 82px; max-width: 520px; margin: 0 auto; white-space: pre-wrap; }
 
 /* ---------- messages ---------- */
@@ -73,15 +73,13 @@ header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 .msg.bot { display: grid; grid-template-columns: 30px 1fr; gap: 14px; }
 .avatar { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; margin-top: 1px;
           background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); position: relative; overflow: hidden; }
-.avatar .logo { --px: 2.6px; }
-.msg.bot.live .avatar::after { content: ""; position: absolute; inset: -40%; background: conic-gradient(from 0deg, transparent, var(--a1), var(--a2), transparent 60%);
-                               animation: spin 1.4s linear infinite; z-index: -1; }
+.avatar .logo { --sz: 20px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .body { min-width: 0; }
 .canvas { white-space: pre-wrap; word-wrap: break-word; color: var(--ink); font-size: 16px; line-height: 1.7; }
 .canvas .t { border-radius: 4px; transition: background-color .3s, color .3s, opacity .3s; }
 .canvas .t.m { color: var(--muted); opacity: .55; font-family: var(--mono); font-size: .86em; letter-spacing: .02em; }
-.canvas .t.m.fut { opacity: .18; }
+.canvas .t.m:not(.act) { display: none; }
 .canvas .t.m.act { opacity: .8; color: color-mix(in srgb, var(--a1) 70%, var(--muted)); }
 .canvas .t.new { animation: settle .55s cubic-bezier(.2,.8,.2,1); }
 @keyframes settle {
@@ -94,12 +92,12 @@ header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 .empty-reply { color: var(--muted); font-style: italic; }
 
 .progress { height: 2px; border-radius: 2px; background: var(--line); margin: 12px 0 2px; overflow: hidden; }
-.progress i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .12s linear; box-shadow: 0 0 12px var(--a2); }
+.progress i { display: block; height: 100%; width: 0; background: var(--a2); transition: width .12s linear; }
 
 .foot { display: flex; align-items: center; gap: 4px; margin-top: 10px; flex-wrap: wrap; min-height: 30px; }
 .stat { font: 500 11.5px/1 var(--mono); color: var(--muted); display: inline-flex; gap: 12px; margin-right: 8px; align-items: center; }
 .stat b { color: var(--ink2); font-weight: 600; }
-.stat .fast { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stat .fast { color: var(--a2); }
 .act-btn { height: 28px; padding: 0 9px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted);
            transition: background .15s, color .15s; }
 .act-btn:hover { background: var(--surface2); color: var(--ink); }
@@ -116,7 +114,7 @@ header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
 .composer { max-width: 780px; margin: 0 auto; border-radius: 22px; background: color-mix(in srgb, var(--bg2) 78%, transparent);
             backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
             box-shadow: var(--shadow); padding: 10px 10px 10px 16px; position: relative; transition: box-shadow .25s; }
-.composer::before { content: ""; position: absolute; inset: -1px; border-radius: 23px; padding: 1px; background: var(--grad); opacity: 0;
+.composer::before { content: ""; position: absolute; inset: -1px; border-radius: 23px; padding: 1px; background: var(--a2); opacity: 0;
                     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
                     transition: opacity .3s; pointer-events: none; }
 .composer:focus-within::before { opacity: .7; }
@@ -130,14 +128,14 @@ textarea::placeholder { color: var(--muted); }
 .seg button { height: 26px; padding: 0 11px; border-radius: 8px; font-size: 12.5px; color: var(--muted); transition: background .2s, color .2s; }
 .seg button.on { background: var(--surface2); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.2), inset 0 0 0 1px var(--line2); }
 .kbd { font: 500 11px/1 var(--mono); color: var(--faint); margin-left: auto; }
-.send { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--ink); color: var(--bg);
+.send { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--a2); color: #140900;
         transition: transform .15s, opacity .15s, background .2s; flex: none; margin-left: auto; }
 .kbd + .send { margin-left: 0; }
 @media (max-width: 640px) { .kbd + .send { margin-left: auto; } }
 .send:hover { transform: scale(1.05); }
 .send:disabled { opacity: .3; transform: none; cursor: default; }
 .send svg { width: 17px; height: 17px; }
-.send.stop { background: var(--grad); color: #fff; }
+.send.stop { background: var(--a1); color: #fff; }
 
 /* ---------- settings drawer ---------- */
 .scrim { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -147,6 +145,27 @@ textarea::placeholder { color: var(--muted); }
           box-shadow: var(--shadow); transform: translateX(calc(100% + 20px)); transition: transform .35s cubic-bezier(.2,.8,.2,1);
           display: flex; flex-direction: column; }
 .drawer.open { transform: none; }
+.drawer.left { right: auto; left: 10px; width: min(320px, calc(100vw - 20px)); transform: translateX(calc(-100% - 20px)); }
+.drawer.left.open { transform: none; }
+.drawer.left header { gap: 10px; }
+.newbtn { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 12px; border-radius: 11px;
+          background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line2); font-size: 13.5px; transition: background .15s; }
+.newbtn:hover { background: color-mix(in srgb, var(--surface2) 60%, var(--line2)); }
+.newbtn svg { width: 16px; height: 16px; color: var(--a2); }
+.chatlist { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.grp { font: 600 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 18px 4px 8px; }
+.chrow { position: relative; display: flex; align-items: center; border-radius: 10px; transition: background .15s; }
+.chrow:hover, .chrow.on { background: var(--surface2); }
+.chrow.on { box-shadow: inset 2px 0 0 var(--a2); }
+.chrow .ct { flex: 1; min-width: 0; text-align: left; padding: 9px 10px; font-size: 13.5px; color: var(--ink); }
+.chrow .ct span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chrow .ct small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.chrow .del { width: 30px; height: 30px; margin-right: 4px; border-radius: 8px; display: grid; place-items: center; color: var(--muted);
+             opacity: 0; transition: opacity .15s, background .15s, color .15s; }
+.chrow:hover .del, .chrow .del:focus-visible { opacity: 1; }
+.chrow .del:hover { background: var(--surface2); color: var(--danger); }
+.chrow .del svg { width: 15px; height: 15px; }
+.nochats { color: var(--muted); font-size: 13px; padding: 14px 6px; line-height: 1.5; }
 .drawer header { padding: 16px 18px 6px; }
 .drawer header h2 { font-size: 15px; margin: 0; font-weight: 620; }
 .drawer .inner { padding: 4px 18px 24px; overflow-y: auto; }
@@ -159,9 +178,16 @@ select { width: 100%; height: 36px; padding: 0 10px; border-radius: 10px; border
 input[type=range] { width: 100%; accent-color: var(--a1); margin: 0; }
 .btn { height: 34px; padding: 0 14px; border-radius: 10px; background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line2); font-size: 13px; transition: background .15s; }
 .btn:hover { background: color-mix(in srgb, var(--surface2) 60%, var(--line2)); }
-.btn.primary { background: var(--ink); color: var(--bg); box-shadow: none; font-weight: 600; }
+.btn.primary { background: var(--a2); color: #140900; box-shadow: none; font-weight: 600; }
 .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.desc { display: block; font-size: 11.5px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+.fx { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.fx i { font: 500 10.5px/1 var(--mono); font-style: normal; padding: 4px 7px; border-radius: 6px;
+        background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); }
+.fx i.q { color: var(--a3); }
+.fx i.s { color: var(--a2); }
+.field + .field { margin-top: 20px; }
 .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .presets button { padding: 9px 6px; border-radius: 11px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; text-align: center; line-height: 1.25; transition: background .15s; }
 .presets button small { display: block; color: var(--muted); font-family: var(--mono); font-size: 10.5px; margin-top: 3px; }
@@ -197,10 +223,10 @@ input[type=range] { width: 100%; accent-color: var(--a1); margin: 0; }
 
 <div class="app">
   <header>
-    <div class="brand" id="brand">
+    <button class="brand" id="brand" type="button" aria-label="Open chat history" title="Chat history">
       <span id="hlogo"></span>
-      <span class="word" id="word">EUNO</span> <small>masked diffusion · trained from scratch</small>
-    </div>
+      <span class="word" id="word">CEREBRE</span>
+    </button>
     <div class="spacer"></div>
     <button class="icon-btn" id="newchat" title="New chat" aria-label="New chat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -212,7 +238,7 @@ input[type=range] { width: 100%; accent-color: var(--a1); margin: 0; }
 
   <div class="dock">
     <form class="composer" id="form" autocomplete="off">
-      <textarea id="input" rows="1" placeholder="Message EUNO…" aria-label="Message"></textarea>
+      <textarea id="input" rows="1" placeholder="Message Cerebre…" aria-label="Message"></textarea>
       <div class="crow">
         <div class="seg" id="mode" role="tablist" aria-label="Mode">
           <button type="button" data-v="chat" class="on">Chat</button><button type="button" data-v="text">Continue text</button>
@@ -227,6 +253,14 @@ input[type=range] { width: 100%; accent-color: var(--a1); margin: 0; }
 </div>
 
 <div class="scrim" id="scrim"></div>
+<aside class="drawer left" id="side" aria-label="Chat history">
+  <header><span id="slogo"></span><h2>Chats</h2><div class="spacer"></div>
+    <button class="icon-btn" id="closeside" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="inner">
+    <button class="newbtn" id="newchat2" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+    <div class="chatlist" id="chatlist"></div>
+  </div>
+</aside>
 <aside class="drawer" id="drawer" aria-label="Settings">
   <header><h2>Settings</h2><div class="spacer"></div>
     <button class="icon-btn" id="closesettings" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -239,7 +273,7 @@ input[type=range] { width: 100%; accent-color: var(--a1); margin: 0; }
       <div class="spacer"></div>
       <button class="btn primary" id="load" type="button">Load</button>
     </div>
-    <div class="hint">EMA (averaged) weights are best once training is underway. Raw/EMA applies to <b>ckpt_last.pt</b>; snapshots only hold EMA.</div>
+    <div class="hint">Newer checkpoints (higher step) have trained longer and write better. <b>EMA</b> is an average of recent weights: smoother and usually better. <b>Raw</b> is the latest weights, sometimes better very early in training. Neither changes speed. Raw/EMA only applies to <b>ckpt_last.pt</b>; snapshots hold EMA only.</div>
 
     <h3>Speed vs quality</h3>
     <div class="presets" id="presets">
@@ -247,21 +281,21 @@ input[type=range] { width: 100%; accent-color: var(--a1); margin: 0; }
       <button type="button" data-p="balanced" class="on">Balanced<small>64 steps</small></button>
       <button type="button" data-p="careful">Careful<small>160 steps</small></button>
     </div>
-    <div class="hint">A diffusion model can trade steps for speed: fewer steps fill more words at once.</div>
+    <div class="hint">Shortcuts for <b>Denoising steps</b> and <b>Reply length</b>. Fast fills many words per step (quickest, roughest); Careful fills a few at a time (slowest, best).</div>
 
     <h3>Generation</h3>
-    <label class="field"><div class="lab">Reply length <span id="v_gen_len"></span></div><input type="range" id="gen_len" min="16" max="256" step="16" value="160"></label>
-    <label class="field"><div class="lab">Denoising steps <span id="v_steps"></span></div><input type="range" id="steps" min="4" max="256" step="4" value="64"></label>
-    <label class="field"><div class="lab">Block size <span id="v_block_len"></span></div><input type="range" id="block_len" min="8" max="256" step="8" value="32"></label>
-    <label class="field"><div class="lab">Temperature <span id="v_temperature"></span></div><input type="range" id="temperature" min="0" max="1.5" step="0.05" value="0.7"></label>
-    <label class="field"><div class="lab">Top-p <span id="v_top_p"></span></div><input type="range" id="top_p" min="0.5" max="1" step="0.01" value="0.9"></label>
-    <label class="field"><div class="lab">Repetition penalty <span id="v_repetition_penalty"></span></div><input type="range" id="repetition_penalty" min="1" max="2" step="0.05" value="1.2"></label>
-    <label class="field"><div class="lab">Guidance (CFG) <span id="v_cfg_scale"></span></div><input type="range" id="cfg_scale" min="0" max="3" step="0.25" value="0"></label>
-    <div class="hint">Block size: the reply is written in blocks left to right; inside a block, words appear in any order. Guidance doubles the time per step.</div>
+    <label class="field"><div class="lab">Reply length <span id="v_gen_len"></span></div><input type="range" id="gen_len" min="16" max="256" step="16" value="160"><span class="desc">How many tokens the reply can use (about ¾ of a word each). The model can end earlier on its own.<span class="fx"><i class="s">higher → slower</i><i class="q">higher → longer replies, can ramble</i></span></span></label>
+    <label class="field"><div class="lab">Denoising steps <span id="v_steps"></span></div><input type="range" id="steps" min="4" max="256" step="4" value="64"><span class="desc">How many refinement passes. Each pass fills in some of the hidden words; fewer passes means more words are guessed at once.<span class="fx"><i class="s">higher → slower (time grows with steps)</i><i class="q">higher → better quality</i></span></span></label>
+    <label class="field"><div class="lab">Block size <span id="v_block_len"></span></div><input type="range" id="block_len" min="8" max="256" step="8" value="32"><span class="desc">The reply is written in blocks from left to right; inside a block, words can appear in any order. Small blocks behave more like normal left-to-right writing.<span class="fx"><i class="s">speed: about the same</i><i class="q">smaller → more coherent</i></span></span></label>
+    <label class="field"><div class="lab">Temperature <span id="v_temperature"></span></div><input type="range" id="temperature" min="0" max="1.5" step="0.05" value="0.7"><span class="desc">How much randomness goes into picking each word. 0 always takes the most likely word.<span class="fx"><i class="s">speed: no change</i><i class="q">lower → safer, can repeat</i><i class="q">higher → more varied, more mistakes</i></span></span></label>
+    <label class="field"><div class="lab">Top-p <span id="v_top_p"></span></div><input type="range" id="top_p" min="0.5" max="1" step="0.01" value="0.9"><span class="desc">Only the most likely words that together make up this share of the probability are allowed. 1.0 allows every word.<span class="fx"><i class="s">speed: no change</i><i class="q">lower → more focused</i><i class="q">higher → more variety</i></span></span></label>
+    <label class="field"><div class="lab">Repetition penalty <span id="v_repetition_penalty"></span></div><input type="range" id="repetition_penalty" min="1" max="2" step="0.05" value="1.2"><span class="desc">Makes words that are already in the reply less likely, to stop loops like “water is made of water”. 1.0 turns it off.<span class="fx"><i class="s">speed: no change</i><i class="q">1.1–1.3 → fewer loops</i><i class="q">too high → odd word choices</i></span></span></label>
+    <label class="field"><div class="lab">Guidance (CFG) <span id="v_cfg_scale"></span></div><input type="range" id="cfg_scale" min="0" max="3" step="0.25" value="0"><span class="desc">Compares each step with a run that ignores your message, then pushes the reply towards your message. 0 turns it off. Works best after chat training (Stage 2).<span class="fx"><i class="s">on → about 2× slower</i><i class="q">higher → sticks to your prompt, less varied</i></span></span></label>
 
     <h3>Display</h3>
     <label class="toggle">Show denoising live <input type="checkbox" id="live" checked></label>
     <label class="toggle">Slow-motion (easier to watch) <input type="checkbox" id="slowmo"></label>
+    <div class="hint">Display only: neither changes the reply. Turning off live view shows just the finished reply; slow-motion adds a short pause after each step so you can watch words land.</div>
   </div>
 </aside>
 <div class="toast" id="toast"></div>
@@ -281,7 +315,7 @@ const ICON = {
 const SEND_SVG = $("send").innerHTML;
 const STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
 
-let history = [], busy = false, mode = "chat", weights = "ema", status = {}, abort = null, lastUser = null;
+let busy = false, mode = "chat", weights = "ema", status = {}, abort = null;
 const live = new Set();          // canvases currently showing noise
 const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -345,6 +379,20 @@ class Canvas {
     this.spans.forEach((s, i) => { if (!this.slots[i]) s.classList.add("gone"); });
   }
   text() { return this.slots.filter(x => x && !x.eos).map(x => x.text).join("").trim(); }
+  save() {
+    return { total: this.total, block: this.block, eosAt: this.eosAt, eosStep: this.eosStep, step: this.step,
+             slots: this.slots.map(x => x ? [x.text, +x.conf.toFixed(3), x.step, x.eos ? 1 : 0] : null) };
+  }
+  static restore(d) {
+    const c = new Canvas(d.total, d.block);
+    c.slots = d.slots.map(x => x ? { text: x[0], conf: x[1], step: x[2], eos: !!x[3] } : null);
+    c.eosAt = d.eosAt; c.eosStep = d.eosStep; c.step = d.step;
+    c.spans.forEach((s, i) => {
+      const x = c.slots[i], gone = !x || x.eos || (c.eosAt != null && i >= c.eosAt);
+      s.className = gone ? "t gone" : "t"; if (x) s.textContent = x.text;
+    });
+    live.delete(c); return c;
+  }
   renderAt(step) {  // replay: show the canvas exactly as it was after `step`
     this.spans.forEach((s, i) => {
       const x = this.slots[i];
@@ -380,30 +428,21 @@ class Canvas {
     });
   }
 }
-// one shared ticker re-rolls the noise of masked slots and scrambles any logo that is "thinking"
+// one shared ticker re-rolls the noise of masked slots
 (function tick() {
   for (const c of live) if (!c.el.isConnected && c.step > 0) live.delete(c);
   for (const c of live) for (const s of c.spans) if (s.classList.contains("m") && Math.random() < c.rate) Canvas.roll(s);
-  if ((tick.n = (tick.n || 0) + 1) % 2 === 0) for (const d of document.querySelectorAll(".logo.scr")) shuffleLogo(d);
   setTimeout(tick, 40);
 })();
 
-/* ---------------- logo: a pixel "E" that dissolves into noise and re-forms ---------------- */
-const E_PIX = [1,1,1,1,1, 1,0,0,0,0, 1,1,1,1,0, 1,0,0,0,0, 1,1,1,1,1];
-function makeLogo(px) {
-  const d = el("div", "logo"); if (px) d.style.setProperty("--px", px + "px");
-  d.setAttribute("aria-hidden", "true");
-  E_PIX.forEach((_, i) => { const p = el("i"); p.style.setProperty("--k", Math.round(((i % 5) + Math.floor(i / 5)) / 8 * 100) + "%"); d.append(p); });
-  settleLogo(d, false); return d;
+/* ---------------- logo: an open orange "C" that spins while Cerebre is writing ---------------- */
+const LOGO_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="ring"><circle class="arc" cx="24" cy="24" r="15" `
+  + `pathLength="100" stroke-dasharray="78 100" transform="rotate(39.6 24 24)"/></g></svg>`;
+function makeLogo(size) {
+  const d = el("span", "logo", LOGO_SVG); if (size) d.style.setProperty("--sz", size + "px");
+  return d;
 }
-function shuffleLogo(d) { for (const p of d.children) p.classList.toggle("on", Math.random() < .45); }
-function settleLogo(d, stagger = true) {  // pixels lock into the E one by one
-  d.classList.remove("scr");
-  [...d.children].forEach((p, i) => {
-    const go = () => { if (!d.classList.contains("scr")) p.classList.toggle("on", !!E_PIX[i]); };
-    stagger ? setTimeout(go, Math.random() * 320) : go();
-  });
-}
+function settleLogo(d) { clearTimeout(d._t); d.classList.remove("scr"); }
 function scrambleLogo(d, ms) { d.classList.add("scr"); clearTimeout(d._t); if (ms) d._t = setTimeout(() => settleLogo(d), ms); }
 function scrambleWord(node, final, ms = 1100) {
   const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", t0 = performance.now();
@@ -415,7 +454,8 @@ function scrambleWord(node, final, ms = 1100) {
   })();
 }
 const HLOGO = makeLogo(); $("hlogo").replaceWith(HLOGO);
-$("brand").addEventListener("mouseenter", () => { if (!busy) { scrambleLogo(HLOGO, 900); scrambleWord($("word"), "EUNO"); } });
+$("brand").addEventListener("mouseenter", () => { if (!busy) scrambleWord($("word"), "CEREBRE"); });
+$("slogo").replaceWith(makeLogo(20));
 
 /* ---------------- hero demo: a fake denoising loop, same renderer ---------------- */
 const DEMO = [
@@ -447,22 +487,52 @@ async function heroLoop(holder) {
 function showEmpty() {
   const hero = el("div", "hero");
   hero.innerHTML = `<div class="eyebrow">Diffusion language model</div>
-    <h1>Every word,<br><span class="g">all at once.</span></h1>
+    <h1><span class="rot" id="rot">Every word,</span><br><span class="g">all at once.</span></h1>
     <div class="demo" id="demo"></div>`;
   $("log").replaceChildren(hero);
   heroLoop($("demo"));
+  rotateHeadline($("rot"));
+}
+
+// The first headline line cycles through verbs; each change scrambles and resolves like the model's own text.
+const HEAD_WORDS = ["Every word,", "Think", "Write", "Create", "Explain", "Imagine", "Learn", "Answer"];
+async function rotateHeadline(node) {
+  let k = 0;
+  while (node.isConnected) {
+    await sleep(2800);
+    if (!node.isConnected) return;
+    k = (k + 1) % HEAD_WORDS.length;
+    await scrambleTo(node, HEAD_WORDS[k], 650);
+  }
+}
+function scrambleTo(node, target, ms) {
+  const A = "abcdefghijklmnopqrstuvwxyz", from = node.textContent, t0 = performance.now();
+  const n = Math.max(from.length, target.length);
+  return new Promise(done => {
+    (function f() {
+      const t = Math.min(1, (performance.now() - t0) / ms);
+      const len = Math.round(from.length + (target.length - from.length) * Math.min(1, t * 2));
+      let out = "";
+      for (let i = 0; i < len && i < n; i++) {
+        if (t > .35 + .65 * (i + 1) / target.length && i < target.length) out += target[i];
+        else { const r = A[(Math.random() * A.length) | 0]; out += i === 0 ? r.toUpperCase() : r; }
+      }
+      node.textContent = t >= 1 ? target : out;
+      if (t < 1 && node.isConnected) setTimeout(f, 40); else done();
+    })();
+  });
 }
 
 /* ---------------- messages ---------------- */
-function addUser(text) {
+function addUser(text, m = mode) {
   if ($("log").querySelector(".hero")) $("log").replaceChildren();
-  const d = el("div", "msg user"); if (mode === "text") d.append(el("span", "tag", "continue")); d.append(document.createTextNode(text));
+  const d = el("div", "msg user"); if (m === "text") d.append(el("span", "tag", "continue")); d.append(document.createTextNode(text));
   $("log").append(d); scrollDown(true);
 }
-function addBot() {
-  const d = el("div", "msg bot live");
+function addBot(isLive = true) {
+  const d = el("div", "msg bot" + (isLive ? " live" : ""));
   d.innerHTML = `<div class="avatar"></div><div class="body"></div>`;
-  const logo = makeLogo(); d.firstChild.append(logo); scrambleLogo(logo);
+  const logo = makeLogo(); d.firstChild.append(logo); if (isLive) scrambleLogo(logo);
   $("log").append(d); scrollDown(true); return d;
 }
 function footer(bot, c, info, prompt, m) {
@@ -480,7 +550,7 @@ function footer(bot, c, info, prompt, m) {
     setExtra(next ? legend(next) : null);
   });
   btn("copy", "Copy", () => navigator.clipboard?.writeText(c.text()).then(() => toast("Copied"), () => toast("Couldn't copy", true)));
-  btn("redo", "Retry", () => { if (!busy) { lastUser = null; regenerate(bot, prompt, m); } });
+  btn("redo", "Retry", () => { if (!busy) regenerate(bot, prompt, m); });
   body.append(foot);
 }
 function legend(kind) {
@@ -504,18 +574,110 @@ async function replay(c, setExtra) {
 }
 async function regenerate(bot, prompt, m) {
   // drop this reply (and everything after it) and ask again
+  const idx = +bot.dataset.idx;
   while (bot.nextSibling) bot.nextSibling.remove();
   bot.remove();
-  if (m === "chat" && history.length >= 2) history.splice(-2, 2);
+  if (cur && idx >= 0) { cur.items = cur.items.slice(0, idx); saveChats(); }
   setMode(m); await generate(prompt, false);
+}
+
+/* ---------------- chat history (saved in this browser) ---------------- */
+const CHAT_KEY = "cerebre-chats";
+let chats = [], cur = null;
+try { chats = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch { chats = []; }
+function saveChats() {
+  for (let tries = 0; tries < 30; tries++) {
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(chats)); return; }
+    catch (e) {  // storage full: drop replay data from the oldest chat that still has it, then retry
+      const old = [...chats].reverse().find(c => c.items.some(it => it.canvas));
+      if (!old) return;
+      old.items.forEach(it => { if (it.canvas) { it.text = it.text ?? ""; delete it.canvas; } });
+    }
+  }
+}
+function newChatObj(firstPrompt) {
+  const t = firstPrompt.replace(/\s+/g, " ").trim();
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+           title: t.length > 48 ? t.slice(0, 47) + "…" : t, created: Date.now(), updated: Date.now(), items: [] };
+}
+function historyBefore(items, end) {  // conversation turns for the model, chat-mode only
+  const out = [];
+  for (let i = 0; i < end; i++) {
+    const it = items[i], nx = items[i + 1];
+    if (it.k === "u" && it.mode === "chat" && nx && nx.k === "b" && i + 1 < end)
+      out.push({ role: "user", text: it.text }, { role: "assistant", text: nx.reply });
+  }
+  return out;
+}
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  if (m < 1440) return `${Math.round(m / 60)} h ago`;
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+function renderChatList() {
+  const list = $("chatlist"); list.replaceChildren();
+  if (!chats.length) { list.append(el("div", "nochats", "Your conversations will appear here. They're saved in this browser only.")); return; }
+  const today = new Date().setHours(0, 0, 0, 0), week = today - 6 * 864e5;
+  let last = "";
+  for (const c of [...chats].sort((a, b) => b.updated - a.updated)) {
+    const g = c.updated >= today ? "Today" : c.updated >= week ? "Previous 7 days" : "Older";
+    if (g !== last) { list.append(el("div", "grp", g)); last = g; }
+    const row = el("div", "chrow" + (cur && cur.id === c.id ? " on" : ""));
+    const n = c.items.filter(it => it.k === "u").length;
+    const b = el("button", "ct"); b.type = "button";
+    b.append(el("span"), el("small")); b.firstChild.textContent = c.title;
+    b.lastChild.textContent = `${ago(c.updated)} · ${n} message${n === 1 ? "" : "s"}`;
+    b.onclick = () => { openChat(c.id); openPanel("side", false); };
+    const del = el("button", "del", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>');
+    del.type = "button"; del.setAttribute("aria-label", "Delete chat"); del.title = "Delete chat";
+    del.onclick = (e) => { e.stopPropagation(); deleteChat(c.id); };
+    row.append(b, del); list.append(row);
+  }
+}
+function renderBotItem(it, idx) {
+  const bot = addBot(false), body = bot.querySelector(".body");
+  bot.dataset.idx = idx;
+  if (it.canvas) {
+    const c = Canvas.restore(it.canvas); body.append(c.el);
+    if (!c.text()) c.el.replaceChildren(el("span", "empty-reply", "(empty reply: the model ended the answer right away)"));
+    footer(bot, c, it.info, it.prompt, it.mode);
+  } else {
+    body.append(el("div", "canvas")); body.firstChild.textContent = it.reply || "";
+  }
+}
+function openChat(id) {
+  if (busy) abort?.abort();
+  const c = chats.find(x => x.id === id); if (!c) return;
+  cur = c; $("log").replaceChildren();
+  c.items.forEach((it, i) => it.k === "u" ? addUser(it.text, it.mode) : renderBotItem(it, i));
+  const lastMode = [...c.items].reverse().find(it => it.k === "u")?.mode; if (lastMode) setMode(lastMode);
+  renderChatList(); scrollDown(true); $("input").focus();
+}
+function deleteChat(id) {
+  const c = chats.find(x => x.id === id); if (!c) return;
+  if (!confirm(`Delete “${c.title}”? This can't be undone.`)) return;
+  chats = chats.filter(x => x.id !== id); saveChats();
+  if (cur && cur.id === id) startNewChat(); else renderChatList();
+}
+function startNewChat() {
+  if (busy) abort?.abort();
+  cur = null; showEmpty(); renderChatList(); $("input").focus();
 }
 
 /* ---------------- generation ---------------- */
 async function generate(prompt, showUser = true) {
   if (busy) return;
   if (!status.loaded) { toast("Load a checkpoint first (Settings).", true); openDrawer(true); return; }
-  busy = true; document.body.classList.add("busy"); setSendState(); scrambleLogo(HLOGO);
-  if (showUser) addUser(prompt);
+  busy = true; document.body.classList.add("busy"); setSendState();
+  if (!cur) { cur = newChatObj(prompt); chats.push(cur); }
+  let userIdx;
+  if (showUser) { addUser(prompt); userIdx = cur.items.length; cur.items.push({ k: "u", text: prompt, mode }); }
+  else userIdx = cur.items.length - 1;  // retry: the user message is already the last item
+  const hist = historyBefore(cur.items, userIdx);
+  cur.updated = Date.now(); saveChats(); renderChatList();
+  const chat = cur;
   const bot = addBot(), body = bot.querySelector(".body");
   const prog = el("div", "progress", "<i></i>"), stat = el("div", "foot", '<span class="live-stat">thinking…</span>');
   body.append(prog, stat);
@@ -525,7 +687,7 @@ async function generate(prompt, showUser = true) {
   abort = new AbortController();
   try {
     const res = await fetch("/api/generate", { method: "POST", signal: abort.signal,
-      body: JSON.stringify({ message: prompt, history: m === "chat" ? history : [], mode: m, settings }) });
+      body: JSON.stringify({ message: prompt, history: m === "chat" ? hist : [], mode: m, settings }) });
     if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw new Error(j.error || res.statusText); }
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
     const queue = [];
@@ -563,13 +725,15 @@ async function generate(prompt, showUser = true) {
     prog.remove(); stat.remove(); bot.classList.remove("live");
     if (!c.text()) c.el.replaceChildren(el("span", "empty-reply", "(empty reply: the model ended the answer right away)"));
     footer(bot, c, info, prompt, m);
-    if (m === "chat") history.push({ role: "user", text: prompt }, { role: "assistant", text: info.reply });
+    bot.dataset.idx = chat.items.length;
+    chat.items.push({ k: "b", prompt, mode: m, reply: info.reply, info, canvas: c.save() });
+    chat.updated = Date.now(); saveChats(); renderChatList();
   } catch (err) {
     c?.finish(); prog.remove(); bot.classList.remove("live");
     if (err.name === "AbortError") stat.innerHTML = '<span class="live-stat">stopped</span>';
     else { stat.innerHTML = `<span class="live-stat" style="color:var(--danger)">⚠ ${err.message}</span>`; }
   } finally {
-    settleLogo(HLOGO); bot.querySelectorAll(".logo").forEach(d => settleLogo(d));
+    bot.querySelectorAll(".logo").forEach(d => settleLogo(d));
     busy = false; abort = null; document.body.classList.remove("busy"); setSendState(); $("input").focus(); scrollDown();
   }
 }
@@ -591,7 +755,7 @@ $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { if (abort) abort.abort(); else openDrawer(false); }
+  if (e.key === "Escape") { if (abort) abort.abort(); else openPanel(null, false); }
 });
 $("form").addEventListener("submit", (e) => { e.preventDefault(); if (busy) abort?.abort(); else send(); });
 
@@ -603,17 +767,24 @@ function seg(id, cb) {
 }
 function setMode(v) {
   mode = v; [...$("mode").children].forEach(x => x.classList.toggle("on", x.dataset.v === v));
-  $("input").placeholder = v === "chat" ? "Message EUNO…" : "Start a sentence and EUNO continues it…";
+  $("input").placeholder = v === "chat" ? "Message Cerebre…" : "Start a sentence and Cerebre continues it…";
 }
 seg("mode", setMode);
 seg("weights", v => weights = v);
 
 /* ---------------- settings ---------------- */
-function openDrawer(on) { $("drawer").classList.toggle("open", on); $("scrim").classList.toggle("open", on); }
+function openPanel(id, on) {
+  for (const p of ["side", "drawer"]) $(p).classList.toggle("open", on && p === id);
+  $("scrim").classList.toggle("open", on);
+}
+function openDrawer(on) { openPanel("drawer", on); }
 $("opensettings").onclick = () => openDrawer(true);
 $("closesettings").onclick = () => openDrawer(false);
-$("scrim").onclick = () => openDrawer(false);
-$("newchat").onclick = () => { if (busy) abort?.abort(); history = []; showEmpty(); $("input").focus(); };
+$("brand").onclick = () => { renderChatList(); openPanel("side", true); };
+$("closeside").onclick = () => openPanel("side", false);
+$("scrim").onclick = () => openPanel(null, false);
+$("newchat").onclick = startNewChat;
+$("newchat2").onclick = () => { startNewChat(); openPanel("side", false); };
 store("euno-theme"); store("euno-palette");  // old appearance settings
 
 for (const id of SLIDERS) {
