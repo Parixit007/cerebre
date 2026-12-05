@@ -101,3 +101,14 @@ Both are normal at 25% of pretraining; repetition and facts improve with more tr
 (only running time counts), and the week still has 6½ days for ~30 GPU-hours.
 **Decisions** — Keep it queued rather than switch hardware: a single P100 would be much slower, and the current
 PyTorch build may not support it. If the queue lasts many hours, reconsider.
+
+### 17:00–17:45 · README rebuilt with figures
+**Done** — Rewrote `README.md` as a presentable project page: what makes EUNO different (autoregressive vs
+diffusion), a real denoising trace, training status with a loss chart and how samples improved from step 2,500 to
+10,000, how it works (with the loss formula and a pipeline diagram), model and data tables, the Kaggle speed-up
+story, chat-UI screenshots, quick start, roadmap and references. New `scripts/make_readme_figures.py` draws every
+figure in a light and a dark variant (GitHub picks one) into `docs/images/`; the chart colours passed the
+colour-blindness and contrast checks.
+**Problems** — Screenshots of the chat UI came out half-animated or slow when the browser tab was in the
+background; retook them with the tab in front.
+**Decisions** — The denoising figure uses one sample chosen from six seeds and says so in the caption.

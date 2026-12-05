@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+docs = ["matplotlib"]   # scripts/make_readme_figures.py
 
 [tool.setuptools.packages.find]
 include = ["euno*"]
