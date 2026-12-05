@@ -1,0 +1,26 @@
+[project]
+name = "euno"
+version = "0.1.0"
+description = "EUNO_DLM: a small discrete masked-diffusion conversational language model trained on Apple Silicon"
+requires-python = ">=3.12"
+dependencies = [
+    "torch==2.14.0",
+    "numpy",
+    "tokenizers==0.23.2",
+    "pyarrow",
+    "psutil",
+    "pyyaml",
+    "huggingface_hub",
+    "ftfy",
+    "datasketch",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["euno*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,1 @@
+train: {run_name: ddp, out_dir: runs/smoke, stage: pretrain, data_dir: data/tokens/pretrain, micro_batch: 2, seq_len: 128, grad_accum: 2, total_steps: 6, warmup_steps: 2, eval_every: 2, eval_batches: 2, log_every: 1, sample_every: 4, snapshot_every_steps: 3, sample_prompts: ["Isaac Newton was"], precision: fp32, gpu_duty: 1.0, rest_minutes: 0}

@@ -1,0 +1,19 @@
+train:
+  run_name: smoke_pre
+  out_dir: runs/smoke
+  stage: pretrain
+  data_dir: data/tokens/pretrain
+  micro_batch: 4
+  grad_accum: 4
+  total_steps: 4
+  warmup_steps: 2
+  eval_every: 2
+  eval_batches: 4
+  log_every: 1
+  sample_every: 4
+  snapshot_every_steps: 1000
+  sample_prompts: ["Isaac Newton was"]
+  gpu_duty: 1.0
+  rest_minutes: 0
+diffusion:
+  random_length_prob: 0.3

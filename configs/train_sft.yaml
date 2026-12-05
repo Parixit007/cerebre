@@ -1,0 +1,35 @@
+# Stage 2: conversational fine-tuning (prompt clean, response masked).
+train:
+  run_name: sft_p2
+  stage: sft
+  init_from: runs/pretrain_p2/last_ema_fp16.pt
+  sft_train: data/sft/train.jsonl
+  sft_val: data/sft/val.jsonl
+  seq_len: 512
+  tokens_per_micro: 2048
+  grad_accum: 16
+  lr: 1.0e-4
+  warmup_steps: 100
+  total_steps: 2000          # ~65M tokens (~6 epochs max); early stopping usually ends it sooner
+  decay_frac: 0.2
+  precision: bf16
+  eval_every: 100
+  eval_batches: 24
+  early_stop_patience: 5
+  log_every: 5
+  ckpt_every_minutes: 30
+  snapshot_every_steps: 500
+  sample_every: 250
+  sample_prompts:
+    - "hi"
+    - "who is Newton?"
+    - "explain refraction"
+    - "What is photosynthesis?"
+  gpu_duty: 0.5             # GPU busy at most 50% of the time while working
+  temp_pause_c: 90          # pause when the hottest chip sensor reaches 90 C ...
+  temp_resume_c: 65         # ... and resume once it has cooled to 65 C
+  work_minutes: 15
+  rest_minutes: 5
+diffusion:
+  eos_fill_weight: 0.3
+  prompt_drop_prob: 0.1

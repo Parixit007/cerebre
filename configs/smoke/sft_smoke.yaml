@@ -1,0 +1,20 @@
+train:
+  run_name: smoke_sft
+  out_dir: runs/smoke
+  stage: sft
+  sft_train: data/sft_preview/train.jsonl
+  sft_val: data/sft_preview/val.jsonl
+  tokens_per_micro: 2048
+  grad_accum: 2
+  lr: 1.0e-3
+  warmup_steps: 2
+  total_steps: 6
+  eval_every: 3
+  eval_batches: 2
+  log_every: 1
+  sample_every: 3
+  snapshot_every_steps: 3
+  sample_prompts: ["hi", "explain refraction"]
+  gpu_duty: 0.7
+  work_minutes: 0.05
+  rest_minutes: 0.05

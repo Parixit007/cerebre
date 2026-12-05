@@ -1,0 +1,32 @@
+# Stage 1: pretraining on educational text + Wikipedia (all tokens maskable).
+train:
+  run_name: pretrain_p2
+  stage: pretrain
+  data_dir: data/tokens/pretrain
+  data_mix: {fineweb_edu: 0.55, enwiki: 0.33, simplewiki: 0.12}
+  micro_batch: 4            # measured: 6.3 GB peak at 4x512 (bf16); 8x512 peaks ~9 GB
+  seq_len: 512
+  grad_accum: 32            # 65,536 tokens per optimizer step
+  lr: 4.0e-4                # literature-based (MDLM 3e-4 @110M, LLaDA 4e-4); no sweep, too costly here
+  warmup_steps: 500
+  total_steps: 12000        # ~790M tokens ≈ 300 h at 70% duty + 15/5 rest; WSD allows extending before decay starts
+  decay_frac: 0.15
+  precision: bf16
+  eval_every: 50
+  eval_batches: 16
+  log_every: 1
+  ckpt_every_minutes: 30
+  snapshot_every_steps: 1000
+  sample_every: 200
+  sample_prompts:
+    - "Isaac Newton was"
+    - "Refraction is"
+    - "The capital of France is"
+    - "Photosynthesis is the process"
+  gpu_duty: 0.5             # GPU busy at most 50% of the time while working
+  temp_pause_c: 90          # pause when the hottest chip sensor reaches 90 C ...
+  temp_resume_c: 65         # ... and resume once it has cooled to 65 C
+  work_minutes: 15
+  rest_minutes: 5
+diffusion:
+  random_length_prob: 0.01
