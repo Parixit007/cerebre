@@ -11,7 +11,7 @@ No word-by-word typing, no pretrained weights, and trained entirely on free hard
 ![model](https://img.shields.io/badge/model-masked%20diffusion-555)
 ![pretrained weights](https://img.shields.io/badge/pretrained%20weights-none-2ea44f)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c?logo=pytorch&logoColor=white)
-![stage 1](https://img.shields.io/badge/stage%201-10k%20%2F%2040k%20steps-3a74c0)
+![stage 1](https://img.shields.io/badge/stage%201-31.7k%20%2F%2040k%20steps-3a74c0)
 
 <img src="docs/images/ui_home.jpg" width="720" alt="The EUNO chat interface: a dark page with the headline 'Every word, all at once.' and a demo sentence resolving out of scrambled letters">
 
@@ -69,16 +69,27 @@ not reliable yet. Regenerate with `scripts/make_readme_figures.py --denoise <che
 
 | Stage | What it teaches | Status |
 |---|---|---|
-| **Stage 1: pretraining** | English, facts and style from 5.2 billion tokens of web and encyclopedia text | **10,051 / 40,000 steps** (session 2 queued) |
-| **Stage 2: chat fine-tuning** | the conversation format, greetings, ~100-word answers | next |
+| **Stage 1: pretraining** | English, facts and style from 5.2 billion tokens of web and encyclopedia text | **31,736 / 40,000 steps** saved; a fourth session is training towards ~36,700 |
+| **Stage 1b: book anneal** | 3,000 more steps (40,000 → 43,000) on textbooks, public-domain books and top-rated web pages, with the learning rate decaying to 0 | next |
+| **Stage 2: chat fine-tuning** | the conversation format, greetings, ~100-word answers | after that |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/training_curve_dark.png">
-  <img alt="Line chart of loss against training step for the first 10,051 steps. Training loss falls from 8.7 to about 3.7; validation loss with EMA weights falls from 7.8 at step 500 to 3.55 at step 10,000 and still trends down." src="docs/images/training_curve_light.png" width="760">
+  <img alt="Line chart of loss against training step for the first 31,736 steps. Training loss falls from 8.7 to about 3.4; validation loss with EMA weights falls from 7.8 at step 500 to 3.55 at step 10,000, 3.40 at step 20,000 and 3.32 at step 31,500, still slowly going down." src="docs/images/training_curve_light.png" width="760">
 </picture>
 
 Validation loss tracks training loss closely, so the model is learning general patterns rather than memorising.
 It sees each training token less than once, which keeps overfitting off the table.
+
+| Step | Validation loss, EMA weights | Validation loss, raw weights |
+|---|---|---|
+| 10,000 | 3.553 | 3.678 |
+| 20,000 | 3.397 | 3.528 |
+| 31,500 | **3.320** | 3.479 |
+
+The EMA (running-average) weights score clearly better than the raw weights, so the EMA snapshots are the ones to
+chat with. The learning rate stays at 6e-4 until step 34,000 and then decays to 6e-5 by step 40,000
+(warmup-stable-decay); loss usually drops noticeably during that decay.
 
 **The same prompt, as training goes on** (`"Isaac Newton was"`, written during training):
 
@@ -88,9 +99,12 @@ It sees each training token less than once, which keeps overfitting off the tabl
 | 5,000 | *one of the functions of Newton. In 1972 he was appointed to the Department of Mathematics, Computerology, and professor of Department of Physics…* |
 | 7,500 | *born in Nashville, Tennessee. Born in Nashville, Kentucky in 1928. Newton was the son of James Taylor…* |
 | 10,000 | *one of the most famous and influential mathematicians in the world. He was a member of the Astronomical Society from 1875 to 1902.* |
+| 20,000 | *the first of Sir Isaac Newton. He was born in 1795 and died in 1802. Sir Isaac Newton was born at King's Hall, Cambridge, London, the son of Thomas Hugh Newton…* |
+| 30,000 | *the first president of the country. In 1958, Newton was elected Vice President the United States Senate. He served as vice of the House of Representatives…* |
 
-Grammar arrives first, then topic and structure; reliable facts come later in training. Day-by-day progress,
-problems and decisions are logged in [docs/JOURNAL.md](docs/JOURNAL.md).
+Grammar arrives first, then topic and structure: by step 30,000 the text reads like a fluent encyclopedia
+biography. The facts are still invented and mixed up; a 100M model only partly memorises facts, which is why the
+book anneal, chat fine-tuning and a retrieval add-on are planned.
 
 ## How it works
 
@@ -98,7 +112,8 @@ problems and decisions are logged in [docs/JOURNAL.md](docs/JOURNAL.md).
 flowchart LR
     A["Raw text<br/>FineWeb-Edu + Wikipedia"] --> B["Clean, dedupe,<br/>tokenize (16k BPE)"]
     B --> C["Stage 1<br/>pretrain on Kaggle 2× T4"]
-    C --> D["Stage 2<br/>chat fine-tune"]
+    C --> C2["Stage 1b<br/>anneal on books"]
+    C2 --> D["Stage 2<br/>chat fine-tune"]
     D --> E["Sampler<br/>confidence-based unmasking"]
     E --> F["Chat UI<br/>live denoising"]
 ```
@@ -139,7 +154,7 @@ and an end-of-sequence lock. The full design, with what is established and what 
 | Normalisation | pre-norm RMSNorm |
 | Output | tied to the input embedding |
 | Tokenizer | byte-level BPE, 16,384 tokens, trained on this corpus (1.47 tokens per word) |
-| Training | AdamW, lr 6e-4, 1,000 warm-up steps, 131,072 tokens per step, fp16 mixed precision, EMA weights |
+| Training | AdamW, lr 6e-4 (1,000 warm-up steps, constant to step 34,000, then decay to 6e-5), 131,072 tokens per step, fp16 mixed precision, EMA weights |
 
 ## Training data
 
@@ -155,6 +170,9 @@ Training draws from the sources in a fixed mix (FineWeb-Edu 62%, English Wikiped
 | Pretraining | FineWeb-Edu (sample-10BT, 6 shards) | ODC-By 1.0 |
 | Pretraining | English Wikipedia 2023-11-01 (24 shards, articles up to 400 words) | CC BY-SA 4.0 |
 | Pretraining | Simple English Wikipedia 2023-11-01 | CC BY-SA 4.0 |
+| Book anneal | OpenStax textbooks (English; only collections licensed CC BY, no NC/ND) | CC BY 4.0 |
+| Book anneal | Project Gutenberg books via PG-19 | public domain (dataset Apache-2.0) |
+| Book anneal | FineWeb-Edu pages not used in Stage 1, educational score ≥ 4 | ODC-By 1.0 |
 | Chat fine-tuning | OpenAssistant oasst2 (English, best-ranked replies) | Apache-2.0 |
 | Chat fine-tuning | databricks-dolly-15k | CC BY-SA 3.0 |
 | Chat fine-tuning | Template questions over Wikipedia leads ("Who was X?", "Explain X.") | CC BY-SA 4.0 |
@@ -163,11 +181,16 @@ Training draws from the sources in a fixed mix (FineWeb-Edu 62%, English Wikiped
 Text is normalised, filtered with quality heuristics and exact-duplicate removal before tokenizing; the
 fine-tuning data also gets MinHash near-duplicate removal.
 
+The book anneal (`configs/train_kaggle_anneal.yaml`) mixes 45% unseen top-rated FineWeb-Edu, 20% books,
+1.5% OpenStax (2 M tokens, about three passes) and 33.5% Stage 1 data so the model does not drift.
+
 ## Training on free GPUs
 
 EUNO started training on a fanless MacBook Air M4, then moved to Kaggle's free tier: two NVIDIA T4 GPUs, up to
 30 GPU-hours a week, sessions of up to 12 hours. Each session trains for about 11 hours, saves, and the next session
-resumes from that checkpoint.
+resumes from that checkpoint. The first three sessions ended at steps 10,051, 20,944 and 31,736 (about 10,900 steps
+per session); `kaggle/pretrain/run.py` can also stop after a set number of steps or hours to fit the GPU time left
+in the week.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/throughput_dark.png">
@@ -192,7 +215,10 @@ speed-up, cutting the full 40,000-step run from ~115 to ~43 GPU-hours:
 | notebooks `euno-data-prep` + `euno-data-prep-tpu` | download, clean and tokenize the corpus in two halves, in parallel |
 | notebook `euno-bench` | training-speed comparison on one T4 (`scripts/bench_cuda.py`) |
 | notebook `euno-pretrain` | Stage 1 on 2× T4 with `torchrun` (DDP), ~11 h per session, resumable |
-| notebook `euno-ckpt-relay` (CPU, ~20 s) | copies the last session's checkpoint into its own output for the next session |
+| notebook `euno-ckpt-relay` (CPU, ~20 s) | copies the newest checkpoint (highest saved step) into its own output for the next session |
+| notebook `euno-data-prep-books` (CPU) | downloads and tokenizes the book-anneal data |
+| notebook `euno-pretrain-tpu` | TPU version of `euno-pretrain` (parked, see below) |
+| notebooks `euno-gpu-probe`, `euno-tpu-probe`, `euno-tpu-check` | quick checks of the machine, image and accelerator a session really gets |
 
 ```bash
 .venv/bin/python kaggle/build_code_dataset.py && .venv/bin/kaggle datasets version -p kaggle/build/euno-code -m "update"
@@ -206,6 +232,21 @@ From the second session on, `euno-pretrain` takes `euno-ckpt-relay` as an input,
 there and resumes. (Listing `euno-pretrain` as its own input also works in principle, but the relay keeps each
 session's input fixed and was simpler to debug during a long GPU queue.) To download files from a finished session while a newer one is
 running, name the version: `kaggle kernels output parixitsinghbalot/euno-pretrain/2 -p <dir>`.
+
+For the book anneal, set `PHASE = "anneal"` in `kaggle/pretrain/run.py` and add `euno-data-prep-books` to the
+`kernel_sources` in `kaggle/pretrain/kernel-metadata.json`.
+
+</details>
+
+<details>
+<summary><b>TPU port (written, not used yet)</b></summary>
+
+Kaggle also offers 20 TPU-hours a week. `scripts/train_tpu.py` is a PyTorch/XLA version of the trainer: one
+process per TPU chip, static tensor shapes (short sequences are padded), bf16, and the same checkpoint format as
+the GPU trainer, so a run can move between GPU and TPU. It passed a GPU → TPU trainer → GPU round trip on CPU (a
+mode that stands in for XLA), with identical checkpoint keys and the GPU optimizer and loss-scale state preserved.
+It has not run on a real TPU: Kaggle gives TPUs only to identity-verified accounts, so the port is parked
+(`kaggle/pretrain_tpu/` is the matching notebook).
 
 </details>
 
@@ -228,7 +269,8 @@ running, name the version: `kaggle kernels output parixitsinghbalot/euno-pretrai
 
 ## Chat interface
 
-A local web app (`scripts/chat_web.py`) that streams every denoising step from the model.
+A local web app (`scripts/chat_web.py`) that streams every denoising step from the model. The interface goes by
+**Cerebre**, the name the chat model will use after fine-tuning (the code and packages still say EUNO).
 
 <img src="docs/images/ui_denoising.jpg" width="720" alt="A reply mid-generation: the first block reads 'and the theory of gravity in general.' while the rest of the reply is still scrambled letters, with a progress bar showing step 9 and 9 of 128 words placed">
 
@@ -261,7 +303,7 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 
 ```bash
 .venv/bin/python scripts/chat_web.py                 # opens on http://127.0.0.1:7860
-.venv/bin/python scripts/chat.py runs/pretrain_kaggle/ema_step010000_fp16.pt --show-steps   # terminal chat
+.venv/bin/python scripts/chat.py runs/pretrain_kaggle/ema_step031736_fp16.pt --show-steps   # terminal chat
 ```
 
 **Train it yourself.**
@@ -290,11 +332,12 @@ euno/train/         data streams, checkpointing, system and thermal monitors
 euno/web/           chat interface (single HTML file)
 euno/tokenizer.py   byte-level BPE wrapper and chat format
 euno/inference.py   model loading and chat session
-scripts/            data prep, training, benchmarks, evaluation, chat, README figures
-kaggle/             Kaggle notebooks: data prep, benchmark, pretraining
-configs/            model and training configs (model_p2.yaml is the 100M model)
+scripts/            data prep, training (GPU and TPU), benchmarks, evaluation, chat, README figures
+scripts/laptop/     GPU check for a spare training laptop (speed, memory, samples) and its SSH setup
+kaggle/             Kaggle notebooks: data prep, benchmark, pretraining, checkpoint relay, book anneal, TPU
+configs/            model and training configs (model_p2.yaml is the 100M model, train_kaggle_anneal.yaml the book anneal)
 data_static/        hand-written identity examples and evaluation prompts
-docs/               design, journal, README figures
+docs/               design notes and README figures
 tests/              model and diffusion tests
 data/, runs/        generated data and checkpoints (git-ignored)
 ```
@@ -306,11 +349,13 @@ data/, runs/        generated data and checkpoints (git-ignored)
 - [x] Data pipeline: 6.14 billion clean training tokens
 - [x] Kaggle training at 34,194 tokens/s on 2× T4 (2.7× faster than the first version)
 - [x] Chat interface with live denoising, replay and heatmaps
-- [ ] Stage 1 pretraining: 40,000 steps (10,051 done)
+- [ ] Stage 1 pretraining: 40,000 steps (31,736 done)
+- [ ] Book anneal: 3,000 steps on textbooks, public-domain books and top-rated web pages
 - [ ] Stage 2 chat fine-tuning, possibly with a 1,024-token context
 - [ ] Evaluation on the curated prompt set
 - [ ] Grow the trained model to ~300–400M parameters and keep improving it weekly
-- [ ] Use Kaggle's free TPU hours (needs a PyTorch/XLA port)
+- [x] PyTorch/XLA port of the trainer for Kaggle's free TPUs
+- [ ] Train on TPUs (needs an identity-verified Kaggle account)
 - [ ] Retrieval add-on: look up a Wikipedia passage before answering
 
 ## References

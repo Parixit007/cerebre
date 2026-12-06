@@ -99,11 +99,18 @@ class DataProgress:
                 f"tokens {sum(self.tok.values()) / 1e9:.2f}B/~{self.expected / 1e9:.1f}B"]
 
 
+def log_time(d: dict) -> float:
+    try:
+        return time.mktime(time.strptime(d["time"], "%Y-%m-%d %H:%M:%S"))
+    except (KeyError, ValueError):
+        return time.time()
+
+
 class TrainProgress:
     def __init__(self, total_steps: int):
         self.total_steps = total_steps
         self.step, self.first_step, self.first_t = 0, None, None
-        self.last, self.last_eval, self.done = {}, None, False
+        self.last, self.last_eval, self.done, self.last_t = {}, None, False, None
 
     def feed(self, line: str):
         if not line.startswith("{"):
@@ -114,8 +121,10 @@ class TrainProgress:
             return
         if "step" in d and "loss" in d:
             self.step, self.last = d["step"], d
-            if self.first_step is None:
-                self.first_step, self.first_t = d["step"], time.time()
+            t = log_time(d)
+            if self.first_step is None or d["step"] < self.first_step:  # new session: restart the rate window
+                self.first_step, self.first_t = d["step"], t
+            self.last_t = t
         elif d.get("event") == "eval":
             self.last_eval = d
         elif d.get("event") in ("resumed", "start") and self.first_step is None:
@@ -134,10 +143,18 @@ class TrainProgress:
                f"GPU mem peak {d.get('cuda_peak_GB', '--')} GB"]
         if self.last_eval:
             out.append(f"validation {self.last_eval['val_ema']['nelbo']:.3f} nelbo (EMA) at step {self.last_eval['step']}")
-        if self.first_step is not None and self.step > self.first_step:
-            rate = (self.step - self.first_step) / (time.time() - self.first_t)
-            out.append(f"full run: ~{hms((self.total_steps - self.step) / rate)} of GPU time left at this speed")
+        eta = self.eta()
+        if eta is not None:
+            out.append(f"full run: ~{hms(eta)} of GPU time left at this speed")
         return out
+
+    def eta(self):
+        """Seconds of GPU time left, from the steps/second seen in the log's own timestamps
+        (replaying old log lines at start-up no longer distorts it)."""
+        if self.first_step is None or self.step <= self.first_step or not self.last_t or self.last_t <= self.first_t:
+            return None
+        rate = (self.step - self.first_step) / (self.last_t - self.first_t)
+        return (self.total_steps - self.step) / rate
 
 
 class Watch:
@@ -186,6 +203,8 @@ class Watch:
         return frac
 
     def eta(self, frac: float):
+        if hasattr(self.prog, "eta"):
+            return self.prog.eta()
         if self.frac0 is None or frac <= self.frac0:
             return None
         return (time.time() - self.t_frac0) / (frac - self.frac0) * (1 - frac)

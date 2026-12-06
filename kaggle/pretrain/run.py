@@ -15,8 +15,13 @@ import time
 import zipfile
 from pathlib import Path
 
-MAX_HOURS = float(os.environ.get("EUNO_MAX_HOURS", "11.0"))  # Kaggle stops GPU sessions at 12 h
+MAX_HOURS = float(os.environ.get("EUNO_MAX_HOURS", "7.0"))  # Kaggle stops GPU sessions at 12 h; 7 h fits this week's quota
+MAX_STEPS = 5000  # stop after this many training steps in this session (0 = no limit; MAX_HOURS still applies)
 KEEP_SNAPSHOTS = 4
+# "main": the 40,000-step Stage 1 run. "anneal": the high-quality phase after it (steps 40,000-43,000), which adds
+# configs/train_kaggle_anneal.yaml; for that phase also list parixitsinghbalot/euno-data-prep-books under
+# kernel_sources in kernel-metadata.json (it provides the openstax / books / fineweb_hq token files).
+PHASE = "main"
 RUN = "pretrain_kaggle"
 T0 = time.time()
 
@@ -115,8 +120,11 @@ def main():
             + (f"  compile: {compile_mode}\n" if compile_mode is not None else ""))
 
     write_override(per_gpu_micro, accum)
+    extra = "configs/train_kaggle_anneal.yaml " if PHASE == "anneal" else ""
+    print("phase:", PHASE, flush=True)
     cmd = (f"{sys.executable} -m torch.distributed.run --standalone --nproc_per_node {n_gpu} "
-           f"scripts/train.py configs/model_p2.yaml configs/train_kaggle.yaml {override} "
+           f"scripts/train.py configs/model_p2.yaml configs/train_kaggle.yaml {extra}{override} "
+           + (f"--max-steps-this-run {MAX_STEPS} " if MAX_STEPS else "") +
            f"--max-hours {MAX_HOURS - (time.time() - T0) / 3600:.2f}")
     def run():
         return sh(cmd.rsplit("--max-hours", 1)[0] + f"--max-hours {MAX_HOURS - (time.time() - T0) / 3600:.2f}"

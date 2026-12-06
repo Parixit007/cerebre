@@ -1,0 +1,17 @@
+# Stage 1b: high-quality "annealing" phase AFTER the main 40,000-step run (decided 2026-12-06).
+# Layered on top of configs/train_kaggle.yaml; resumes the same run (runs/pretrain_kaggle) from step 40,000.
+# Data: kernel output euno-data-prep-books (openstax, books, fineweb_hq) + the Stage 1 token folders.
+#   openstax    2.0M tokens (CC BY textbooks only)  -> 1.5% of 393M ≈ 6M tokens, about 3 passes
+#   books       111M tokens (PG-19, public domain)  -> 20%  ≈ 79M, less than one pass
+#   fineweb_hq  231M tokens (FineWeb-Edu score ≥ 4, never seen) -> 45% ≈ 177M, less than one pass
+#   enwiki / fineweb_edu (seen in Stage 1) keep the model from drifting
+# Schedule: the main run ends at lr 6e-5 (10% of 6e-4); continue from there and decay linearly to 0
+# over 3,000 steps (393M tokens), so there is no jump in learning rate.
+train:
+  data_mix: {fineweb_hq: 0.45, books: 0.20, enwiki: 0.20, fineweb_edu: 0.135, openstax: 0.015}
+  lr: 6.0e-5
+  min_lr_ratio: 0.0
+  total_steps: 43000
+  decay_frac: 0.0697675     # decay starts at step 40,000 (43,000 x (1 - 0.0697675) = 40,000.0)
+  snapshot_every_steps: 1000
+  sample_every: 1000

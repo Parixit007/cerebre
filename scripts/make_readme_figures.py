@@ -55,6 +55,8 @@ def training_curve(log_path: Path):
             steps.append(d["step"]); losses.append(d["loss"])
         elif d.get("event") == "eval":
             ev_steps.append(d["step"]); ev.append(d["val_ema"]["nelbo"])
+    last_step = max([steps[-1]] + [json.loads(l)["step"] for l in log_path.read_text().splitlines()
+                                   if '"stopped"' in l])
     k = 8  # 200-step moving average of the (noisy) per-25-step training loss
     smooth = [sum(losses[max(0, i - k + 1):i + 1]) / len(losses[max(0, i - k + 1):i + 1]) for i in range(len(losses))]
     for mode, t in THEMES.items():
@@ -74,7 +76,7 @@ def training_curve(log_path: Path):
         ax.set_xlabel("training step  (131,072 tokens per step)", color=t["ink2"], fontsize=10)
         ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{int(v / 1000)}k" if v else "0"))
         leg = ax.legend(frameon=False, fontsize=10, loc="upper right", labelcolor=t["ink"])
-        ax.set_title("Stage 1 pretraining, session 1 (steps 0 to 10,051 of 40,000)", color=t["ink"], fontsize=12,
+        ax.set_title(f"Stage 1 pretraining so far (steps 0 to {last_step:,} of 40,000)", color=t["ink"], fontsize=12,
                      loc="left", pad=12, fontweight="bold")
         save(fig, "training_curve", mode)
         plt.close(fig)

@@ -108,6 +108,7 @@ class EunoDenoiser(nn.Module):
         super().__init__()
         assert cfg.d_model % cfg.n_heads == 0
         self.cfg = cfg
+        self.static_mask = False  # set True by scripts/train_tpu.py
         self.embed = nn.Embedding(cfg.vocab_size, cfg.d_model)
         self.blocks = nn.ModuleList(Block(cfg) for _ in range(cfg.n_layers))
         self.norm_f = RMSNorm(cfg.d_model, cfg.norm_eps)
@@ -137,7 +138,9 @@ class EunoDenoiser(nn.Module):
         """input_ids: (B, S). key_padding: (B, S) bool, True = real token (attendable)."""
         B, S = input_ids.shape
         attn_mask = None
-        if key_padding is not None and not bool(key_padding.all()):
+        # static_mask (TPU): always apply the given mask. Checking key_padding.all() would force a device->host
+        # sync every step on XLA, and switching between mask / no mask would compile two graphs.
+        if key_padding is not None and (self.static_mask or not bool(key_padding.all())):
             attn_mask = key_padding[:, None, None, :]  # (B,1,1,S) broadcast over heads and queries
         cos, sin = self.rope_cos[:S], self.rope_sin[:S]
         x = self.embed(input_ids)
