@@ -20,9 +20,9 @@ os.environ.setdefault("PYTORCH_MPS_LOW_WATERMARK_RATIO", "0.70")
 import psutil
 import torch
 
-from euno.config import load_config
-from euno.diffusion import corrupt, diffusion_loss, sample_t
-from euno.model import EunoDenoiser
+from cerebre.config import load_config
+from cerebre.diffusion import corrupt, diffusion_loss, sample_t
+from cerebre.model import CerebreDenoiser
 
 
 def main():
@@ -41,7 +41,7 @@ def main():
     cfg.model.gradient_checkpointing = args.grad_ckpt
     dev = torch.device("mps")
     torch.manual_seed(0)
-    model = EunoDenoiser(cfg.model).to(dev)
+    model = CerebreDenoiser(cfg.model).to(dev)
     try:
         opt = torch.optim.AdamW(model.parameters(), lr=3e-4, fused=True)
         fused = True

@@ -1,10 +1,10 @@
 <div align="center">
 
-# EUNO
+# Cerebre
 
 **A diffusion language model, trained from scratch.**
 
-EUNO writes every word of a reply at once, starting from pure noise, and sharpens the whole thing step by step.
+Cerebre writes every word of a reply at once, starting from pure noise, and sharpens the whole thing step by step.
 No word-by-word typing, no pretrained weights, and trained entirely on free hardware.
 
 ![parameters](https://img.shields.io/badge/parameters-99.7M-f2936b)
@@ -13,7 +13,7 @@ No word-by-word typing, no pretrained weights, and trained entirely on free hard
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c?logo=pytorch&logoColor=white)
 ![stage 1](https://img.shields.io/badge/stage%201-31.7k%20%2F%2040k%20steps-3a74c0)
 
-<img src="docs/images/ui_home.jpg" width="720" alt="The EUNO chat interface: a dark page with the headline 'Every word, all at once.' and a demo sentence resolving out of scrambled letters">
+<img src="docs/images/ui_home.jpg" width="720" alt="The Cerebre chat interface: a dark page with the headline 'Explain all at once.' (the first word changes) and a line about how Cerebre writes, above a message box">
 
 </div>
 
@@ -21,7 +21,7 @@ No word-by-word typing, no pretrained weights, and trained entirely on free hard
 
 ## Contents
 
-- [What makes EUNO different](#what-makes-euno-different)
+- [What makes Cerebre different](#what-makes-cerebre-different)
 - [Watch it think](#watch-it-think)
 - [Where training stands](#where-training-stands)
 - [How it works](#how-it-works)
@@ -36,19 +36,19 @@ No word-by-word typing, no pretrained weights, and trained entirely on free hard
 
 ---
 
-## What makes EUNO different
+## What makes Cerebre different
 
 Most language models (GPT, Llama, Claude) are **autoregressive**: they write one token, then the next, then the next,
-never going back. EUNO is a **masked diffusion** model, the approach behind LLaDA, MDLM and Google's Gemini Diffusion.
+never going back. Cerebre is a **masked diffusion** model, the approach behind LLaDA, MDLM and Google's Gemini Diffusion.
 
-| | Autoregressive model | EUNO (masked diffusion) |
+| | Autoregressive model | Cerebre (masked diffusion) |
 |---|---|---|
 | How a reply is written | left to right, one token per step | the whole reply at once, refined over a few dozen steps |
 | What the network sees | only the words before the current one | every word in both directions |
 | Can it revise? | no, a written token is final | each step re-reads the whole draft before committing more words |
 | Speed knob | none: one step per token | fewer steps = faster, more steps = better |
 
-EUNO is a from-scratch build: tokenizer, model, diffusion objective, sampler, data pipeline, training loop and UI
+Cerebre is a from-scratch build: tokenizer, model, diffusion objective, sampler, data pipeline, training loop and UI
 are all written here, and every weight is learned from raw text. No LLM-generated synthetic data is used.
 
 ## Watch it think
@@ -186,7 +186,7 @@ The book anneal (`configs/train_kaggle_anneal.yaml`) mixes 45% unseen top-rated 
 
 ## Training on free GPUs
 
-EUNO started training on a fanless MacBook Air M4, then moved to Kaggle's free tier: two NVIDIA T4 GPUs, up to
+Cerebre started training on a fanless MacBook Air M4, then moved to Kaggle's free tier: two NVIDIA T4 GPUs, up to
 30 GPU-hours a week, sessions of up to 12 hours. Each session trains for about 11 hours, saves, and the next session
 resumes from that checkpoint. The first three sessions ended at steps 10,051, 20,944 and 31,736 (about 10,900 steps
 per session); `kaggle/pretrain/run.py` can also stop after a set number of steps or hours to fit the GPU time left
@@ -208,6 +208,9 @@ speed-up, cutting the full 40,000-step run from ~115 to ~43 GPU-hours:
 
 <details>
 <summary><b>Kaggle setup and commands</b></summary>
+
+The Kaggle items keep their original `euno-*` names from before the project was renamed to Cerebre: Kaggle cannot
+rename a notebook or dataset without starting a new one that has none of the old outputs.
 
 | Kaggle item (all private) | What it is |
 |---|---|
@@ -269,14 +272,13 @@ It has not run on a real TPU: Kaggle gives TPUs only to identity-verified accoun
 
 ## Chat interface
 
-A local web app (`scripts/chat_web.py`) that streams every denoising step from the model. The interface goes by
-**Cerebre**, the name the chat model will use after fine-tuning (the code and packages still say EUNO).
+A local web app (`scripts/chat_web.py`) that streams every denoising step from the model.
 
-<img src="docs/images/ui_denoising.jpg" width="720" alt="A reply mid-generation: the first block reads 'and the theory of gravity in general.' while the rest of the reply is still scrambled letters, with a progress bar showing step 9 and 9 of 128 words placed">
+<img src="docs/images/ui_denoising.jpg" width="720" alt="A reply to 'Isaac Newton was' at step 24: 'a member of the … House of Representatives ( … ) from 189… to 190…' with the missing words still shown as scrambled letters, and a progress bar at 24 of 160 words placed">
 
-<img src="docs/images/ui_heatmap.jpg" width="720" alt="A finished reply with the confidence heatmap on: each word has a peach background whose strength shows how sure the model was, with a legend from unsure to sure">
+<img src="docs/images/ui_heatmap.jpg" width="720" alt="A finished reply to 'Isaac Newton was' with the confidence heatmap on: each word has an orange background whose strength shows how sure the model was, with a legend from unsure to sure">
 
-- **Live denoising:** hidden words shimmer as random letters and lock in, glowing peach, as the model commits them.
+- **Live denoising:** hidden words shimmer as random letters and lock in, glowing orange, as the model commits them.
   The block being written is highlighted; later blocks are dimmed.
 - **Replay:** after a reply, scrub through every step with a slider.
 - **Heatmap:** colour each word by the model's confidence, or by the order it was committed; hover for details.
@@ -325,13 +327,13 @@ fp16 EMA snapshots (~200 MB), and `best_ema_fp16.pt` chosen by validation loss.
 ## Project layout
 
 ```
-euno/model/         bidirectional Transformer denoiser (RoPE, RMSNorm, SwiGLU, QK-norm, tied head)
-euno/diffusion/     forward masking, diffusion loss, reverse-diffusion sampler
-euno/data/          text normalisation and quality filters
-euno/train/         data streams, checkpointing, system and thermal monitors
-euno/web/           chat interface (single HTML file)
-euno/tokenizer.py   byte-level BPE wrapper and chat format
-euno/inference.py   model loading and chat session
+cerebre/model/         bidirectional Transformer denoiser (RoPE, RMSNorm, SwiGLU, QK-norm, tied head)
+cerebre/diffusion/     forward masking, diffusion loss, reverse-diffusion sampler
+cerebre/data/          text normalisation and quality filters
+cerebre/train/         data streams, checkpointing, system and thermal monitors
+cerebre/web/           chat interface (single HTML file)
+cerebre/tokenizer.py   byte-level BPE wrapper and chat format
+cerebre/inference.py   model loading and chat session
 scripts/            data prep, training (GPU and TPU), benchmarks, evaluation, chat, README figures
 scripts/laptop/     GPU check for a spare training laptop (speed, memory, samples) and its SSH setup
 kaggle/             Kaggle notebooks: data prep, benchmark, pretraining, checkpoint relay, book anneal, TPU

@@ -788,9 +788,11 @@ $("newchat2").onclick = () => { startNewChat(); openPanel("side", false); };
 store("euno-theme"); store("euno-palette");  // old appearance settings
 
 for (const id of SLIDERS) {
-  const s = $(id), out = $("v_" + id), saved = load("euno-" + id);
+  const old = load("euno-" + id);  // saved before the project was renamed to Cerebre: move it over once
+  if (old != null) { if (load("cerebre-" + id) == null) store("cerebre-" + id, old); store("euno-" + id); }
+  const s = $(id), out = $("v_" + id), saved = load("cerebre-" + id);
   if (saved != null) s.value = saved;
-  const show = () => { out.textContent = s.value; store("euno-" + id, s.value); };
+  const show = () => { out.textContent = s.value; store("cerebre-" + id, s.value); };
   s.addEventListener("input", () => { show(); markPreset(); }); show();
 }
 function markPreset() {

@@ -1,4 +1,4 @@
-"""Local web chat UI for EUNO with a live view of the denoising process.
+"""Local web chat UI for Cerebre with a live view of the denoising process.
 
     .venv/bin/python scripts/chat_web.py            # then open http://127.0.0.1:7860
     .venv/bin/python scripts/chat_web.py --device cpu   # keep the GPU free for training
@@ -25,12 +25,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import torch
 
-from euno.diffusion.sampler import SampleConfig, generate
-from euno.inference import Chat, load_model
-from euno.special_tokens import EOS_ID, MASK_ID
-from euno.tokenizer import EunoTokenizer
+from cerebre.diffusion.sampler import SampleConfig, generate
+from cerebre.inference import Chat, load_model
+from cerebre.special_tokens import EOS_ID, MASK_ID
+from cerebre.tokenizer import CerebreTokenizer
 
-PAGE = ROOT / "euno" / "web" / "index.html"
+PAGE = ROOT / "cerebre" / "web" / "index.html"
 
 
 def list_checkpoints() -> list[dict]:
@@ -201,7 +201,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=7860)
     args = ap.parse_args()
-    state = State(EunoTokenizer(ROOT / args.tokenizer), args.device)
+    state = State(CerebreTokenizer(ROOT / args.tokenizer), args.device)
     ck = args.checkpoint or next((c["path"] for c in list_checkpoints()), "")
     if ck:
         # Very early in training the EMA average is still close to random init, so use raw weights.
@@ -211,7 +211,7 @@ def main():
     else:
         print("no checkpoint found under runs/ yet; the page can load one later")
     srv = ThreadingHTTPServer((args.host, args.port), make_handler(state))
-    print(f"EUNO chat UI: http://{args.host}:{args.port}  (Ctrl-C to stop)")
+    print(f"Cerebre chat UI: http://{args.host}:{args.port}  (Ctrl-C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

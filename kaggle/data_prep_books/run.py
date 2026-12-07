@@ -50,10 +50,10 @@ def sh(cmd, **kw):
 
 
 def find_code() -> Path:
-    hits = glob.glob("/kaggle/input/**/euno/__init__.py", recursive=True)
+    hits = glob.glob("/kaggle/input/**/cerebre/__init__.py", recursive=True)
     if hits:
         return Path(hits[0]).parents[1]
-    z = glob.glob("/kaggle/input/**/euno_code.zip", recursive=True)
+    z = glob.glob("/kaggle/input/**/cerebre_code.zip", recursive=True)
     assert z, "euno-code dataset not attached"
     dst = Path("/kaggle/working/code")
     with zipfile.ZipFile(z[0]) as f:

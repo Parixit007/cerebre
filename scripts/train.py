@@ -1,4 +1,4 @@
-"""EUNO_DLM trainer (pretraining and SFT). Resumes automatically from runs/<run_name>/ckpt_last.pt.
+"""Cerebre trainer (pretraining and SFT). Resumes automatically from runs/<run_name>/ckpt_last.pt.
 
     caffeinate -i .venv/bin/python scripts/train.py configs/model_p2.yaml configs/train_pretrain.yaml
 
@@ -29,15 +29,15 @@ import torch.distributed as dist
 import yaml
 from torch.nn.parallel import DistributedDataParallel as DDP
 
-from euno.config import config_from_dict, load_config
-from euno.diffusion import corrupt, diffusion_loss, fixed_grid_t, sample_t
-from euno.diffusion.sampler import SampleConfig, generate
-from euno.model import EunoDenoiser
-from euno.tokenizer import EunoTokenizer
-from euno.train import monitor
-from euno.train.thermal import DieTemperature
-from euno.train.checkpoint import atomic_save, load, save_weights_fp16
-from euno.train.data import PretrainStream, SFTData
+from cerebre.config import config_from_dict, load_config
+from cerebre.diffusion import corrupt, diffusion_loss, fixed_grid_t, sample_t
+from cerebre.diffusion.sampler import SampleConfig, generate
+from cerebre.model import CerebreDenoiser
+from cerebre.tokenizer import CerebreTokenizer
+from cerebre.train import monitor
+from cerebre.train.thermal import DieTemperature
+from cerebre.train.checkpoint import atomic_save, load, save_weights_fp16
+from cerebre.train.data import PretrainStream, SFTData
 
 STOP = False
 
@@ -165,7 +165,7 @@ def main():
     world = int(os.environ.get("WORLD_SIZE", "1"))
     rank = int(os.environ.get("RANK", "0"))
     local_rank = int(os.environ.get("LOCAL_RANK", "0"))
-    forced = os.environ.get("EUNO_DEVICE")  # e.g. "cpu" to test the multi-process path on a Mac
+    forced = os.environ.get("CEREBRE_DEVICE")  # e.g. "cpu" to test the multi-process path on a Mac
     if forced:
         dev = torch.device(forced)
     elif torch.cuda.is_available():
@@ -197,9 +197,9 @@ def main():
     signal.signal(signal.SIGTERM, _on_signal)
     seed_everything(tc.seed + rank)
 
-    tok = EunoTokenizer(tc.tokenizer)
+    tok = CerebreTokenizer(tc.tokenizer)
     assert tok.vocab_size == cfg.model.vocab_size, (tok.vocab_size, cfg.model.vocab_size)
-    model = EunoDenoiser(cfg.model).to(dev)
+    model = CerebreDenoiser(cfg.model).to(dev)
     decay = [p for n, p in model.named_parameters() if p.dim() >= 2]
     no_decay = [p for n, p in model.named_parameters() if p.dim() < 2]
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": tc.weight_decay},

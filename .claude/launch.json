@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "euno-chat",
+      "name": "cerebre-chat",
       "runtimeExecutable": ".venv/bin/python",
       "runtimeArgs": [
         "scripts/chat_web.py"

@@ -1,6 +1,6 @@
-"""Package the EUNO code + tokenizer + SFT data into kaggle/build/euno-code/ for `kaggle datasets create/version`.
+"""Package the Cerebre code + tokenizer + SFT data into kaggle/build/euno-code/ for `kaggle datasets create/version`.
 
-The dataset contains a single zip (euno_code.zip) so folder structure survives the upload exactly.
+The dataset contains a single zip (cerebre_code.zip) so folder structure survives the upload exactly.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "kaggle" / "build" / "euno-code"
-INCLUDE_DIRS = ["euno", "scripts", "configs", "data_static", "kaggle/pretrain", "kaggle/data_prep"]
+INCLUDE_DIRS = ["cerebre", "scripts", "configs", "data_static", "kaggle/pretrain", "kaggle/data_prep"]
 INCLUDE_FILES = ["pyproject.toml", "README.md", "docs/DESIGN.md", "data/tokenizer/tokenizer.json",
                  "data/tokenizer/report.json", "data/sft/train.jsonl", "data/sft/val.jsonl",
                  "data/sft/test.jsonl", "data/sft/stats.json"]
@@ -18,7 +18,7 @@ INCLUDE_FILES = ["pyproject.toml", "README.md", "docs/DESIGN.md", "data/tokenize
 
 def main(owner: str):
     OUT.mkdir(parents=True, exist_ok=True)
-    zpath = OUT / "euno_code.zip"
+    zpath = OUT / "cerebre_code.zip"
     n = 0
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for d in INCLUDE_DIRS:
@@ -31,7 +31,7 @@ def main(owner: str):
             n += 1
     (OUT / "dataset-metadata.json").write_text(json.dumps({
         "title": "euno-code", "id": f"{owner}/euno-code", "licenses": [{"name": "other"}],
-        "subtitle": "EUNO_DLM masked-diffusion LM: code, tokenizer and SFT data",
+        "subtitle": "Cerebre masked-diffusion LM: code, tokenizer and SFT data",
     }, indent=2))
     print(f"{n} files -> {zpath} ({zpath.stat().st_size / 1e6:.1f} MB)")
 

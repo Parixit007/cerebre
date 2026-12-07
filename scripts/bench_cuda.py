@@ -28,17 +28,17 @@ VARIANTS = {  # name -> (head_fp32, compile mode)
 
 def bench(name: str, micro: int, accum: int, iters: int, data_dir: str | None) -> dict:
     import torch
-    from euno.config import load_config
-    from euno.diffusion.forward import corrupt, sample_t
-    from euno.diffusion.loss import diffusion_loss
-    from euno.model.transformer import EunoDenoiser
+    from cerebre.config import load_config
+    from cerebre.diffusion.forward import corrupt, sample_t
+    from cerebre.diffusion.loss import diffusion_loss
+    from cerebre.model.transformer import CerebreDenoiser
 
     head_fp32, mode = VARIANTS[name]
     cfg = load_config(str(ROOT / "configs/model_p2.yaml"))
     cfg.model.head_fp32 = head_fp32
     torch.manual_seed(0)
     dev = torch.device("cuda")
-    model = EunoDenoiser(cfg.model).to(dev).train()
+    model = CerebreDenoiser(cfg.model).to(dev).train()
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4, fused=True)
     scaler = torch.amp.GradScaler("cuda")
     fwd = model
@@ -53,7 +53,7 @@ def bench(name: str, micro: int, accum: int, iters: int, data_dir: str | None) -
 
     stream = None
     if data_dir:
-        from euno.train.data import PretrainStream
+        from cerebre.train.data import PretrainStream
         stream = PretrainStream(data_dir, "train", {"fineweb_edu": 0.62, "enwiki": 0.32, "simplewiki": 0.06},
                                 micro, S, seed=0)
 

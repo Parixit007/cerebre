@@ -1,4 +1,4 @@
-"""Live progress view for EUNO's Kaggle jobs (run it in a Terminal tab).
+"""Live progress view for Cerebre's Kaggle jobs (run it in a Terminal tab).
 
     .venv/bin/python scripts/kaggle_watch.py data     # both data-prep halves (parts A and B)
     .venv/bin/python scripts/kaggle_watch.py train    # euno-pretrain
@@ -225,7 +225,7 @@ def main():
     t0 = time.time()
     while True:
         fracs = [w.update() for w in watches]
-        out = ["\x1b[2J\x1b[H", f"EUNO · Kaggle {args.job} progress   (watching {hms(time.time() - t0)}, Ctrl-C to close)\n"]
+        out = ["\x1b[2J\x1b[H", f"Cerebre · Kaggle {args.job} progress   (watching {hms(time.time() - t0)}, Ctrl-C to close)\n"]
         for w, f in zip(watches, fracs):
             out.append(f"■ {w.slug}   [kaggle: {w.status}]")
             out.append(f"  {bar(f)}   ETA {hms(0 if w.finished() else w.eta(f))}")

@@ -10,3 +10,4 @@ kaggle/build/
 
 # private project journal (kept locally only)
 docs/JOURNAL.md
+*.egg-info/

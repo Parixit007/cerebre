@@ -32,11 +32,11 @@ def gpu_temp() -> int | None:
 
 
 def generation_test(weights: str):
-    from euno.diffusion.sampler import SampleConfig, generate
-    from euno.inference import load_model
-    from euno.tokenizer import EunoTokenizer
+    from cerebre.diffusion.sampler import SampleConfig, generate
+    from cerebre.inference import load_model
+    from cerebre.tokenizer import CerebreTokenizer
     model, _, meta = load_model(ROOT / weights, "cuda")
-    tok = EunoTokenizer(ROOT / "data/tokenizer/tokenizer.json")
+    tok = CerebreTokenizer(ROOT / "data/tokenizer/tokenizer.json")
     sc = SampleConfig(gen_len=64, steps=64, block_len=32, temperature=0.6, top_p=0.9, repetition_penalty=1.2, seed=1)
     for prompt in ["Isaac Newton was", "Refraction is the bending of"]:
         torch.cuda.synchronize(); t0 = time.time()
@@ -49,16 +49,16 @@ def generation_test(weights: str):
 
 
 def train_bench(micro: int, ckpt: bool, steps: int, accum: int, precision: str) -> dict:
-    from euno.config import load_config
-    from euno.diffusion.forward import corrupt, sample_t
-    from euno.diffusion.loss import diffusion_loss
-    from euno.model.transformer import EunoDenoiser
+    from cerebre.config import load_config
+    from cerebre.diffusion.forward import corrupt, sample_t
+    from cerebre.diffusion.loss import diffusion_loss
+    from cerebre.model.transformer import CerebreDenoiser
     cfg = load_config(str(ROOT / "configs/model_p2.yaml"))
     cfg.model.head_fp32 = False
     cfg.model.gradient_checkpointing = ckpt
     dev = torch.device("cuda")
     torch.manual_seed(0)
-    model = EunoDenoiser(cfg.model).to(dev).train()
+    model = CerebreDenoiser(cfg.model).to(dev).train()
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4, fused=True)
     dtype = torch.bfloat16 if precision == "bf16" else torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=precision == "fp16")

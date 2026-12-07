@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pyarrow.parquet as pq
 from datasketch import MinHash, MinHashLSH
 
-from euno.data.text import normalize, split_bucket, text_hash, truncate_words_at_sentence, word_count
+from cerebre.data.text import normalize, split_bucket, text_hash, truncate_words_at_sentence, word_count
 
 MAX_RESP_WORDS = 140   # ~190 tokens, the response canvas limit
 MIN_TRUNC_WORDS = 40

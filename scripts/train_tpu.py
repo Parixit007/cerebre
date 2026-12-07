@@ -1,4 +1,4 @@
-"""EUNO_DLM pretraining on TPU with PyTorch/XLA (Kaggle "TPU v5e-8": 8 chips with 16 GB each).
+"""Cerebre pretraining on TPU with PyTorch/XLA (Kaggle "TPU v5e-8": 8 chips with 16 GB each).
 
     PJRT_DEVICE=TPU python scripts/train_tpu.py configs/model_p2.yaml configs/train_kaggle.yaml override.yaml \
         --max-hours 8.5 [--max-steps-this-run N]
@@ -18,7 +18,7 @@ TPU-specific choices:
   * text samples are generated on the CPU from a copy of the EMA weights.
 
 Test on a machine without a TPU (one CPU process standing in for the chips):
-    EUNO_FAKE_XLA=1 python scripts/train_tpu.py <configs> --tokens-per-step 1024
+    CEREBRE_FAKE_XLA=1 python scripts/train_tpu.py <configs> --tokens-per-step 1024
 """
 from __future__ import annotations
 
@@ -36,16 +36,16 @@ import numpy as np
 import torch
 import yaml
 
-from euno.config import load_config
-from euno.diffusion import corrupt, diffusion_loss, fixed_grid_t, sample_t
-from euno.diffusion.sampler import SampleConfig, generate
-from euno.model import EunoDenoiser
-from euno.special_tokens import PAD_ID
-from euno.tokenizer import EunoTokenizer
-from euno.train.checkpoint import atomic_save, load, save_weights_fp16
-from euno.train.data import PretrainStream
+from cerebre.config import load_config
+from cerebre.diffusion import corrupt, diffusion_loss, fixed_grid_t, sample_t
+from cerebre.diffusion.sampler import SampleConfig, generate
+from cerebre.model import CerebreDenoiser
+from cerebre.special_tokens import PAD_ID
+from cerebre.tokenizer import CerebreTokenizer
+from cerebre.train.checkpoint import atomic_save, load, save_weights_fp16
+from cerebre.train.data import PretrainStream
 
-FAKE = os.environ.get("EUNO_FAKE_XLA") == "1"
+FAKE = os.environ.get("CEREBRE_FAKE_XLA") == "1"
 OPT_FLAGS = ("foreach", "fused", "capturable", "differentiable")  # optimizer implementation switches, not hyperparameters
 
 
@@ -149,9 +149,9 @@ def main_worker(index: int, args):
         return int(d[0]) if d else 0
 
     torch.manual_seed(tc.seed)  # identical initial weights on every chip (only matters without a checkpoint)
-    tok = EunoTokenizer(tc.tokenizer)
+    tok = CerebreTokenizer(tc.tokenizer)
     assert tok.vocab_size == cfg.model.vocab_size
-    model = EunoDenoiser(cfg.model)
+    model = CerebreDenoiser(cfg.model)
     model.static_mask = True
     ck = load(ckpt_path) if ckpt_path.exists() else None
     if ck is not None:
@@ -201,7 +201,7 @@ def main_worker(index: int, args):
         val_batches = PretrainStream(tc.data_dir, "val", tc.data_mix, tc.micro_batch, S,
                                      tc.seed).fixed_batches(tc.eval_batches)
 
-    use_amp = os.environ.get("EUNO_TPU_AMP", "1") == "1"
+    use_amp = os.environ.get("CEREBRE_TPU_AMP", "1") == "1"
 
     def autocast():
         return torch.autocast("cpu" if FAKE else "xla", dtype=torch.bfloat16, enabled=use_amp)
@@ -261,7 +261,7 @@ def main_worker(index: int, args):
         return out
 
     def samples() -> list[dict]:
-        m = EunoDenoiser(cfg.model)
+        m = CerebreDenoiser(cfg.model)
         m.load_state_dict(to_cpu(ema_state()))
         m.eval()
         out = []

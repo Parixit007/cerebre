@@ -1,4 +1,4 @@
-"""EUNO tokenizer wrapper (byte-level BPE trained from scratch on our corpus) and chat formatting."""
+"""Cerebre tokenizer wrapper (byte-level BPE trained from scratch on our corpus) and chat formatting."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,7 +8,7 @@ from tokenizers import Tokenizer
 from .special_tokens import ASSISTANT_ID, BOS_ID, EOS_ID, SPECIAL_TOKENS, USER_ID
 
 
-class EunoTokenizer:
+class CerebreTokenizer:
     def __init__(self, path: str | Path):
         self.tok = Tokenizer.from_file(str(path))
         for i, s in enumerate(SPECIAL_TOKENS):

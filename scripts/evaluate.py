@@ -23,9 +23,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from euno.diffusion.sampler import SampleConfig, generate
-from euno.inference import Chat, load_model
-from euno.tokenizer import EunoTokenizer
+from cerebre.diffusion.sampler import SampleConfig, generate
+from cerebre.inference import Chat, load_model
+from cerebre.tokenizer import CerebreTokenizer
 
 
 def words(s):
@@ -62,7 +62,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--out", default="runs/eval")
     args = ap.parse_args()
-    tok = EunoTokenizer(args.tokenizer)
+    tok = CerebreTokenizer(args.tokenizer)
     items = [json.loads(l) for l in open(args.eval_set)]
     Path(args.out).mkdir(parents=True, exist_ok=True)
     summary = {}

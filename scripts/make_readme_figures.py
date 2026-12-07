@@ -106,12 +106,12 @@ def hbar(name, title, labels, values, fmt, xlabel):
 # ---------------------------------------------------------------------------------------------------------------
 def denoise_figure(ckpt: str, prompt: str, gen_len: int, seed: int):
     """A real denoising run, drawn as SVG: the response canvas at five moments, masked slots as grey bars."""
-    from euno.diffusion.sampler import SampleConfig, generate
-    from euno.inference import load_model
-    from euno.special_tokens import EOS_ID, MASK_ID
-    from euno.tokenizer import EunoTokenizer
+    from cerebre.diffusion.sampler import SampleConfig, generate
+    from cerebre.inference import load_model
+    from cerebre.special_tokens import EOS_ID, MASK_ID
+    from cerebre.tokenizer import CerebreTokenizer
     model, _, meta = load_model(ROOT / ckpt, "cpu")
-    tok = EunoTokenizer(ROOT / "data/tokenizer/tokenizer.json")
+    tok = CerebreTokenizer(ROOT / "data/tokenizer/tokenizer.json")
     sc = SampleConfig(gen_len=gen_len, steps=gen_len, block_len=gen_len, temperature=0.6, top_p=0.9,
                       repetition_penalty=1.2, seed=seed)
     trace: list[list[int]] = []

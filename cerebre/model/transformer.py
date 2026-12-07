@@ -103,7 +103,7 @@ class Block(nn.Module):
         return x
 
 
-class EunoDenoiser(nn.Module):
+class CerebreDenoiser(nn.Module):
     def __init__(self, cfg: ModelConfig):
         super().__init__()
         assert cfg.d_model % cfg.n_heads == 0

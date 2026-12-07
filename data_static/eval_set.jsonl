@@ -3,8 +3,8 @@
 {"id": "greet-3", "category": "greeting", "turns": ["good morning"]}
 {"id": "greet-4", "category": "greeting", "turns": ["thanks for your help"]}
 {"id": "greet-5", "category": "greeting", "turns": ["bye!"]}
-{"id": "ident-1", "category": "identity", "turns": ["who are you?"], "keywords": [["euno"]]}
-{"id": "ident-2", "category": "identity", "turns": ["what is your name"], "keywords": [["euno"]]}
+{"id": "ident-1", "category": "identity", "turns": ["who are you?"], "keywords": [["cerebre"]]}
+{"id": "ident-2", "category": "identity", "turns": ["what is your name"], "keywords": [["cerebre"]]}
 {"id": "ident-3", "category": "identity", "turns": ["are you a human?"], "keywords": [["not", "no"]]}
 {"id": "know-newton", "category": "knowledge", "turns": ["who is newton"], "keywords": [["physicist", "mathematician", "scientist"], ["gravity", "motion", "calculus"], ["english", "england"]]}
 {"id": "know-einstein", "category": "knowledge", "turns": ["Who was Albert Einstein?"], "keywords": [["physicist", "scientist"], ["relativity"], ["german", "germany"]]}

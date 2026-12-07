@@ -1,4 +1,4 @@
-"""Kaggle GPU notebook: EUNO training-speed benchmark on one T4 (about 15 minutes).
+"""Kaggle GPU notebook: Cerebre training-speed benchmark on one T4 (about 15 minutes).
 
 Compares the current setup against an fp16 output head and torch.compile; prints one JSON line per variant.
 """
@@ -11,10 +11,10 @@ from pathlib import Path
 
 
 def find_code() -> Path:
-    hits = glob.glob("/kaggle/input/**/euno/__init__.py", recursive=True)
+    hits = glob.glob("/kaggle/input/**/cerebre/__init__.py", recursive=True)
     if hits:
         return Path(hits[0]).parents[1]
-    z = glob.glob("/kaggle/input/**/euno_code.zip", recursive=True)
+    z = glob.glob("/kaggle/input/**/cerebre_code.zip", recursive=True)
     assert z, "euno-code dataset not attached"
     dst = Path("/kaggle/working/code")
     with zipfile.ZipFile(z[0]) as f:

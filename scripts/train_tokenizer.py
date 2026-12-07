@@ -1,4 +1,4 @@
-"""Train the EUNO byte-level BPE tokenizer from scratch and pick a vocabulary size.
+"""Train the Cerebre byte-level BPE tokenizer from scratch and pick a vocabulary size.
 
 BPE is greedy, so the first k merges of a 32k run equal a k-vocab run on the same data.
 We train once at the largest size, then measure fertility for truncated vocabularies.
@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pyarrow.parquet as pq
 from tokenizers import Tokenizer, decoders, models, normalizers, pre_tokenizers, trainers
 
-from euno.data.text import word_count
-from euno.special_tokens import SPECIAL_TOKENS
+from cerebre.data.text import word_count
+from cerebre.special_tokens import SPECIAL_TOKENS
 
 
 def sample_texts(clean: Path, sft: Path, mb_per_source: dict[str, int], seed: int):

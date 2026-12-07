@@ -1,4 +1,4 @@
-# EUNO_DLM design (v0.2, approved 2026-12-04)
+# Cerebre design (v0.2, approved 2026-12-04)
 
 ## Goal
 A demonstration assistant (greetings, "who is Newton", "explain refraction", ~100-word replies)

@@ -1,22 +1,22 @@
 import torch
 
-from euno.config import ModelConfig
-from euno.diffusion import corrupt, diffusion_loss, fixed_grid_t, sample_t
-from euno.model import EunoDenoiser
-from euno.special_tokens import MASK_ID, PAD_ID
+from cerebre.config import ModelConfig
+from cerebre.diffusion import corrupt, diffusion_loss, fixed_grid_t, sample_t
+from cerebre.model import CerebreDenoiser
+from cerebre.special_tokens import MASK_ID, PAD_ID
 
 TINY = ModelConfig(vocab_size=64, d_model=64, n_layers=2, n_heads=4, max_seq_len=32)
 
 
 def test_p2_param_count():
     with torch.device("meta"):
-        m = EunoDenoiser(ModelConfig())
+        m = CerebreDenoiser(ModelConfig())
     n = m.num_params()
     assert 95e6 < n < 105e6, n
 
 
 def test_shapes_and_never_predict_mask():
-    m = EunoDenoiser(TINY).eval()
+    m = CerebreDenoiser(TINY).eval()
     x = torch.randint(8, 64, (2, 16))
     full = m(x)
     assert full.shape == (2, 16, 64)
@@ -26,7 +26,7 @@ def test_shapes_and_never_predict_mask():
 
 def test_attention_is_bidirectional():
     torch.manual_seed(0)
-    m = EunoDenoiser(TINY).eval()
+    m = CerebreDenoiser(TINY).eval()
     x = torch.randint(8, 64, (1, 16))
     y = x.clone()
     y[0, -1] = (x[0, -1] + 1 - 8) % 56 + 8  # change only the LAST token
@@ -37,7 +37,7 @@ def test_attention_is_bidirectional():
 
 def test_padding_invariance():
     torch.manual_seed(0)
-    m = EunoDenoiser(TINY).eval()
+    m = CerebreDenoiser(TINY).eval()
     x = torch.randint(8, 64, (1, 10))
     xp = torch.cat([x, torch.full((1, 6), PAD_ID)], dim=1)
     kp = torch.cat([torch.ones(1, 10, dtype=torch.bool), torch.zeros(1, 6, dtype=torch.bool)], 1)
@@ -70,7 +70,7 @@ def test_t_sampling_range():
 
 def test_overfit_tiny_batch():
     torch.manual_seed(0)
-    m = EunoDenoiser(TINY)
+    m = CerebreDenoiser(TINY)
     opt = torch.optim.AdamW(m.parameters(), lr=3e-3)
     x0 = torch.randint(8, 64, (4, 16))
     g = torch.Generator().manual_seed(0)
@@ -96,8 +96,8 @@ def test_overfit_tiny_batch():
 
 def test_loss_ignores_unmasked_special_targets():
     # Unmasked positions may hold ids with -inf logits (e.g. <bos>); they must not produce NaN.
-    from euno.special_tokens import BOS_ID
-    m = EunoDenoiser(TINY)
+    from cerebre.special_tokens import BOS_ID
+    m = CerebreDenoiser(TINY)
     x0 = torch.randint(8, 64, (2, 8))
     x0[:, 0] = BOS_ID
     mk = torch.zeros_like(x0, dtype=torch.bool)
@@ -108,9 +108,9 @@ def test_loss_ignores_unmasked_special_targets():
 
 
 def test_sampler_keeps_prompt_and_terminates():
-    from euno.diffusion.sampler import SampleConfig, generate
+    from cerebre.diffusion.sampler import SampleConfig, generate
     torch.manual_seed(0)
-    m = EunoDenoiser(ModelConfig(vocab_size=64, d_model=64, n_layers=2, n_heads=4, max_seq_len=128)).eval()
+    m = CerebreDenoiser(ModelConfig(vocab_size=64, d_model=64, n_layers=2, n_heads=4, max_seq_len=128)).eval()
     ctx = [3, 5, 10, 11, 12, 6]
     trace = []
     out = generate(m, ctx, SampleConfig(gen_len=40, steps=20, block_len=16, seed=0), "cpu", trace)

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from euno.data.text import normalize, quality_ok, split_bucket, word_count
+from cerebre.data.text import normalize, quality_ok, split_bucket, word_count
 
 WIKI_STOP_HEADINGS = {
     "References", "See also", "External links", "Notes", "Further reading", "Sources",

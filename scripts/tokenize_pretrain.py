@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pyarrow.parquet as pq
 
-from euno.special_tokens import EOS_ID
-from euno.tokenizer import EunoTokenizer
+from cerebre.special_tokens import EOS_ID
+from cerebre.tokenizer import CerebreTokenizer
 
 
 def main():
@@ -26,7 +26,7 @@ def main():
     ap.add_argument("--tokenizer", default="data/tokenizer/tokenizer.json")
     ap.add_argument("--sources", default="simplewiki,fineweb_edu,enwiki")
     args = ap.parse_args()
-    tok = EunoTokenizer(args.tokenizer)
+    tok = CerebreTokenizer(args.tokenizer)
     assert tok.vocab_size <= 65535
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

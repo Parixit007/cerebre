@@ -1,4 +1,4 @@
-"""Kaggle GPU notebook (2x T4): EUNO Stage 1 pretraining, resumable across 12-hour sessions.
+"""Kaggle GPU notebook (2x T4): Cerebre Stage 1 pretraining, resumable across 12-hour sessions.
 
 Inputs : dataset <owner>/euno-code, kernel output <owner>/euno-data-prep (tokens),
          and (from the 2nd run on) this kernel's own previous output (checkpoint to resume from).
@@ -15,7 +15,7 @@ import time
 import zipfile
 from pathlib import Path
 
-MAX_HOURS = float(os.environ.get("EUNO_MAX_HOURS", "7.0"))  # Kaggle stops GPU sessions at 12 h; 7 h fits this week's quota
+MAX_HOURS = float(os.environ.get("CEREBRE_MAX_HOURS", "7.0"))  # Kaggle stops GPU sessions at 12 h; 7 h fits this week's quota
 MAX_STEPS = 5000  # stop after this many training steps in this session (0 = no limit; MAX_HOURS still applies)
 KEEP_SNAPSHOTS = 4
 # "main": the 40,000-step Stage 1 run. "anneal": the high-quality phase after it (steps 40,000-43,000), which adds
@@ -32,10 +32,10 @@ def sh(cmd, check=True):
 
 
 def find_code() -> Path:
-    hits = [h for h in glob.glob("/kaggle/input/**/euno/__init__.py", recursive=True)]
+    hits = [h for h in glob.glob("/kaggle/input/**/cerebre/__init__.py", recursive=True)]
     if hits:
         return Path(hits[0]).parents[1]
-    z = glob.glob("/kaggle/input/**/euno_code.zip", recursive=True)
+    z = glob.glob("/kaggle/input/**/cerebre_code.zip", recursive=True)
     assert z, "euno-code dataset not attached"
     dst = Path("/kaggle/working/code")
     with zipfile.ZipFile(z[0]) as f:
