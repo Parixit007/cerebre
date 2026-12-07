@@ -294,8 +294,8 @@ A local web app (`scripts/chat_web.py`) that streams every denoising step from t
 Requires Python 3.12+ and [uv](https://github.com/astral-sh/uv).
 
 ```bash
-git clone https://github.com/Parixit007/euno_dlm.git
-cd euno_dlm
+git clone https://github.com/Parixit007/cerebre.git
+cd cerebre
 uv venv .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest -q
