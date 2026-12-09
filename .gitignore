@@ -2,8 +2,8 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-data/
-runs/
+/data/
+/runs/
 *.pt
 .DS_Store
 kaggle/build/
