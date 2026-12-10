@@ -97,7 +97,7 @@ def main():
         n = sum(len(e.ids) for e in tk.encode_batch(eval_texts, add_special_tokens=False))
         unk = sum(e.ids.count(1) for e in tk.encode_batch(eval_texts[:2000], add_special_tokens=False))
         report[k] = {"tokens_per_word": round(n / words, 4), "unk_tokens": unk,
-                     "embed_params_M_at_d640": round(k * 640 / 1e6, 2)}
+                     "embed_params_M_at_d1536": round(k * 1536 / 1e6, 2)}
         print(k, report[k], flush=True)
     final = args.final_vocab or 16384
     tk = truncate(full, final)

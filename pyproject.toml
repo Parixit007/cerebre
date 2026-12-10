@@ -1,7 +1,7 @@
 [project]
 name = "cerebre"
 version = "0.1.0"
-description = "Cerebre: a small discrete masked-diffusion conversational language model, trained from scratch on free GPUs"
+description = "Cerebre: a small discrete masked-diffusion conversational language model, trained from scratch on free TPUs"
 requires-python = ">=3.12"
 dependencies = [
     "torch==2.14.0",

@@ -1,6 +1,6 @@
 """Generation-based evaluation on the curated set, comparable across checkpoints.
 
-    .venv/bin/python scripts/evaluate.py runs/sft_p2/ema_step000500_fp16.pt runs/sft_p2/best_ema_fp16.pt
+    .venv/bin/python scripts/evaluate.py runs/sft_p7/ema_step000500_fp16.pt runs/sft_p7/best_ema_fp16.pt
 
 Metrics (no external models are used):
   keyword_hit    fraction of keyword groups mentioned (knowledge / relevance probe)

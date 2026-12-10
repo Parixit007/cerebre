@@ -1,6 +1,6 @@
 """Terminal chat with Cerebre.
 
-    .venv/bin/python scripts/chat.py runs/sft_p2/best_ema_fp16.pt [--show-steps]
+    .venv/bin/python scripts/chat.py runs/sft_p7/best_ema_fp16.pt [--show-steps]
 
 Commands: /reset  /len N  /steps N  /temp X  /cfg X  /show  /quit
 """

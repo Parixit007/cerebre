@@ -1,0 +1,48 @@
+# Pretraining of Cerebre 700M (configs/model_p7.yaml) on a Kaggle TPU v5e-8, from scratch, open-ended.
+#   python scripts/train_tpu.py configs/model_p7.yaml configs/train_tpu_p7.yaml <override.yaml> --tokens-per-step 524288
+# data_dir / tokenizer / out_dir / micro_batch are set by kaggle/pretrain_tpu/run.py.
+#
+# Batch: 524,288 tokens per step (8 chips x 4 x 1,024 x 16 accumulation).
+# Schedule: warmup, then a CONSTANT learning rate with no end date (WSD without the D), so training can go on for
+# as many sessions as there is TPU time. To make a finished model at any point, run a short decay branch from the
+# latest checkpoint (e.g. 10% more steps with the LR falling linearly to 0, on the best data); the constant-LR run
+# itself keeps going from its own checkpoint.
+# Data (training tokens): FineWeb-Edu 10.8B (educational web articles), full English Wikipedia 4.58B, every PG-19
+# book 2.99B (novels, stories, history, science, essays), Simple Wikipedia 0.05B, and FineWeb-Edu score >= 4 0.23B
+# (pages also in FineWeb-Edu, so the best pages are seen more often). About 18.4B unique tokens. Compute-optimal for
+# 705M parameters is ~14B tokens; masked diffusion keeps improving with more passes over the data, so training can
+# usefully continue well past that.
+train:
+  run_name: pretrain_p7
+  stage: pretrain
+  data_mix: {fineweb_edu: 0.50, enwikifull: 0.24, pg19: 0.20, fineweb_hq: 0.05, simplewiki: 0.01}
+  micro_batch: 4
+  seq_len: 1024
+  lr: 3.0e-4                # GPT-3: 3e-4 at 350M, 2.5e-4 at 760M; QK-norm keeps attention stable at this rate
+  warmup_steps: 1000        # 0.5B tokens
+  total_steps: 1000000      # open-ended: with decay_frac 0 the LR stays constant until a decay branch is run
+  decay_frac: 0.0
+  min_lr_ratio: 0.0
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  ema_decay: 0.999          # ~1,000-step (0.5B-token) average of the weights, kept in host RAM
+  ema_on_host: true
+  ema_every: 10
+  precision: bf16
+  compile: false
+  eval_every: 250
+  eval_batches: 16
+  log_every: 10
+  ckpt_every_minutes: 60
+  snapshot_every_steps: 2500
+  sample_every: 1000
+  sample_prompts:
+    - "Isaac Newton was"
+    - "Refraction is"
+    - "The capital of France is"
+    - "Photosynthesis is the process"
+    - "Once upon a time"
+diffusion:
+  random_length_prob: 0.01

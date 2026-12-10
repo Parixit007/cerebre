@@ -28,7 +28,8 @@ WIKI_STOP_HEADINGS = {
     "Bibliography", "Footnotes", "Citations", "Related pages", "Other websites", "Notes and references",
     "References and notes", "Works cited", "Gallery",
 }
-MAX_WORDS = {"enwiki": 400, "simplewiki": 1000, "fineweb_edu": 100_000}
+# enwikifull: whole articles (up to the reference sections), for the 500M model; same validation articles as enwiki
+MAX_WORDS = {"enwiki": 400, "enwikifull": 10**7, "simplewiki": 1000, "fineweb_edu": 100_000}
 VAL_FRAC = 0.005
 
 
@@ -55,9 +56,9 @@ def process_rows(args):
     source, rows = args
     out, reasons = [], collections.Counter()
     for r in rows:
-        if source in ("enwiki", "simplewiki"):
+        if source in ("enwiki", "enwikifull", "simplewiki"):
             text, why = clean_wiki(r["title"], r["text"], MAX_WORDS[source])
-            key = f"{source}:{r['id']}"
+            key = f"{source.replace('enwikifull', 'enwiki')}:{r['id']}"
             min_words = 40
         else:
             text, why = normalize(r["text"]), "ok"

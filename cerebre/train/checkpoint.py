@@ -15,7 +15,7 @@ def atomic_save(obj, path: str | Path):
 
 
 def save_weights_fp16(state: dict, path: str | Path, meta: dict):
-    """Compact inference-only weights (~200 MB for the 100M model)."""
+    """Compact inference-only weights (~1.4 GB for the 700M model)."""
     atomic_save({"model": {k: v.detach().to("cpu", torch.float16) for k, v in state.items()}, "meta": meta}, path)
 
 

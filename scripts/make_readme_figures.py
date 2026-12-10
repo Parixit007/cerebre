@@ -1,8 +1,10 @@
 """Draw the figures used in README.md. Every figure comes in a light and a dark variant (GitHub picks one
 with <picture> + prefers-color-scheme).
 
-    .venv/bin/python scripts/make_readme_figures.py                                   # charts from the training log
-    .venv/bin/python scripts/make_readme_figures.py --denoise runs/pretrain_kaggle/ema_step010000_fp16.pt
+    .venv/bin/python scripts/make_readme_figures.py      # data chart, + training curve once a session log exists
+    .venv/bin/python scripts/make_readme_figures.py --denoise runs/pretrain_p7/last_ema_fp16.pt
+
+The training log defaults to the newest session downloaded by kaggle/tpu_tracker.py (runs/tpu_sessions/<n>/).
 
 Needs matplotlib (not a training dependency): uv pip install --python .venv/bin/python matplotlib
 """
@@ -57,7 +59,7 @@ def training_curve(log_path: Path):
             ev_steps.append(d["step"]); ev.append(d["val_ema"]["nelbo"])
     last_step = max([steps[-1]] + [json.loads(l)["step"] for l in log_path.read_text().splitlines()
                                    if '"stopped"' in l])
-    k = 8  # 200-step moving average of the (noisy) per-25-step training loss
+    k = 20  # 200-step moving average of the (noisy) per-10-step training loss
     smooth = [sum(losses[max(0, i - k + 1):i + 1]) / len(losses[max(0, i - k + 1):i + 1]) for i in range(len(losses))]
     for mode, t in THEMES.items():
         plt.rcParams["font.family"] = SANS
@@ -72,11 +74,11 @@ def training_curve(log_path: Path):
         ax.annotate(f"{ev[-1]:.2f}", (ev_steps[-1], ev[-1]), xytext=(8, -12), textcoords="offset points",
                     color=t["ink"], fontsize=10, fontweight="bold")
         ax.set_xlim(0, steps[-1] * 1.06)
-        ax.set_ylim(3, 9.5)
-        ax.set_xlabel("training step  (131,072 tokens per step)", color=t["ink2"], fontsize=10)
+        ax.set_ylim(max(0.0, min(smooth + ev) - 0.3), min(10.5, max(smooth[:5] + ev[:1]) + 0.3))
+        ax.set_xlabel("training step  (524,288 tokens per step)", color=t["ink2"], fontsize=10)
         ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{int(v / 1000)}k" if v else "0"))
         leg = ax.legend(frameon=False, fontsize=10, loc="upper right", labelcolor=t["ink"])
-        ax.set_title(f"Stage 1 pretraining so far (steps 0 to {last_step:,} of 40,000)", color=t["ink"], fontsize=12,
+        ax.set_title(f"Cerebre 700M pretraining so far (steps 0 to {last_step:,})", color=t["ink"], fontsize=12,
                      loc="left", pad=12, fontweight="bold")
         save(fig, "training_curve", mode)
         plt.close(fig)
@@ -193,7 +195,9 @@ def denoise_figure(ckpt: str, prompt: str, gen_len: int, seed: int):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--log", default="runs/pretrain_kaggle/log.jsonl")
+    logs = sorted((ROOT / "runs" / "tpu_sessions").glob("*/runs/pretrain_p7/log.jsonl"),
+                  key=lambda p: int(p.parts[-4]) if p.parts[-4].isdigit() else -1)
+    ap.add_argument("--log", default=str(logs[-1].relative_to(ROOT)) if logs else "runs/pretrain_p7/log.jsonl")
     ap.add_argument("--denoise", default="", help="checkpoint for the denoising figure")
     ap.add_argument("--prompt", default="Isaac Newton was")
     ap.add_argument("--gen-len", type=int, default=40)
@@ -201,12 +205,12 @@ def main():
     a = ap.parse_args()
     if (ROOT / a.log).exists():
         training_curve(ROOT / a.log)
-    hbar("throughput", "Training speed: tokens per second (higher is better)",
-         ["MacBook Air M4 (sustained)", "Kaggle 2× T4, first version", "Kaggle 2× T4, optimised"],
-         [1240, 12648, 34194], lambda v: f"{v:,.0f}", "tokens per second")
-    hbar("data_mix", "Stage 1 training data: 6.14 billion tokens",
-         ["FineWeb-Edu", "English Wikipedia", "Simple English Wikipedia"],
-         [4.887, 1.206, 0.050], lambda v: f"{v:.2f}B  ({v / 6.143 * 100:.0f}%)", "billion tokens")
+    # training tokens per source (meta.json of the data notebooks) and its share of the mix (train_tpu_p7.yaml)
+    sources = [("FineWeb-Edu articles", 10.783, 50), ("English Wikipedia, full articles", 4.578, 24),
+               ("PG-19 books", 2.987, 20), ("FineWeb-Edu, top-scored pages", 0.231, 5), ("Simple English Wikipedia", 0.050, 1)]
+    hbar("data_mix", "Cerebre 700M training data: 18.6 billion tokens",
+         [n for n, _, _ in sources], [v for _, v, _ in sources],
+         lambda v: f"{v:.2f}B  ({next(m for _, x, m in sources if x == v)}% of the mix)", "billion tokens")
     if a.denoise:
         denoise_figure(a.denoise, a.prompt, a.gen_len, a.seed)
 

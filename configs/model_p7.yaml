@@ -1,0 +1,11 @@
+# Cerebre 700M (P7): 704.7M parameters, trained from scratch on a Kaggle TPU v5e-8.
+# Pre-norm RMSNorm, RoPE, QK-norm, SwiGLU, output head tied to the embedding, bidirectional attention.
+# head_dim 128 and FFN 4,096 = 32 x 128 fit the TPU's 128-wide matrix units. 1,024-token context.
+model:
+  vocab_size: 16384
+  d_model: 1536
+  n_layers: 24
+  n_heads: 12
+  max_seq_len: 1024
+  gradient_checkpointing: true   # recompute each block in the backward pass, so a 16 GB chip has room
+  head_fp32: false               # output matmul in bf16 (logits are still returned in fp32)

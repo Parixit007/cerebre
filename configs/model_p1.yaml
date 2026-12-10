@@ -1,7 +1,0 @@
-# P1 (fallback): wide ~97M parameters
-model:
-  vocab_size: 16384
-  d_model: 768
-  n_layers: 12
-  n_heads: 12
-  max_seq_len: 512

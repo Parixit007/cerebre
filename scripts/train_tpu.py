@@ -1,20 +1,22 @@
 """Cerebre pretraining on TPU with PyTorch/XLA (Kaggle "TPU v5e-8": 8 chips with 16 GB each).
 
-    PJRT_DEVICE=TPU python scripts/train_tpu.py configs/model_p2.yaml configs/train_kaggle.yaml override.yaml \
-        --max-hours 8.5 [--max-steps-this-run N]
+    PJRT_DEVICE=TPU python scripts/train_tpu.py configs/model_p7.yaml configs/train_tpu_p7.yaml override.yaml \
+        --tokens-per-step 524288 --max-hours 8.6 [--max-steps-this-run N] [--eval-first]
 
-Same model, data mix, loss, learning-rate schedule and checkpoint format as scripts/train.py, so one run can
-alternate between GPU sessions (train.py) and TPU sessions (this file), continuing from the same ckpt_last.pt.
+Same model, loss, learning-rate schedule and checkpoint format as scripts/train.py (the GPU / Apple-silicon
+trainer), so a checkpoint can move between the two.
 
 TPU-specific choices:
   * one process per chip; gradients are averaged across chips once per optimizer step;
-  * same global batch as the GPU run (131,072 tokens per step): chips x micro_batch x seq_len x grad_accum;
+  * global batch = chips x micro_batch x seq_len x accumulation (--tokens-per-step); one compiled graph per
+    micro-batch, run `accumulation` times;
   * every batch has the full (micro_batch, seq_len) shape, because XLA compiles one graph per shape: the rare
     short "random length" sequences are padded and hidden from attention and from the loss;
-  * bf16 autocast and no loss scaling (TPUs compute in bf16 natively); the GPU's fp16 loss-scaler state and
-    optimizer flags are carried through unchanged, so the next GPU session continues exactly as before;
+  * bf16 autocast and no loss scaling (TPUs compute in bf16 natively);
+  * gradient checkpointing through torch_xla's own checkpoint (torch's saves no memory under XLA);
+  * EMA weights optionally in host RAM on the main process (ema_on_host), which frees chip memory;
   * no host syncs inside a step: values are read back only on logging steps;
-  * validation uses the same 16 x 16 fixed windows as the GPU run, so the numbers are comparable;
+  * validation uses fixed windows and masks, so the numbers are comparable across checkpoints;
   * text samples are generated on the CPU from a copy of the EMA weights.
 
 Test on a machine without a TPU (one CPU process standing in for the chips):
@@ -153,6 +155,16 @@ def main_worker(index: int, args):
     assert tok.vocab_size == cfg.model.vocab_size
     model = CerebreDenoiser(cfg.model)
     model.static_mask = True
+    if cfg.model.gradient_checkpointing and not FAKE:
+        # torch.utils.checkpoint saves no memory under XLA (the compiler merges the recomputation back into the
+        # forward pass); torch_xla's version puts an optimization barrier in between. It only supports reentrant mode,
+        # and it puts the block's weights behind the barrier only when given a bound method (block.forward).
+        import cerebre.model.transformer as transformer_mod
+        from torch_xla.utils.checkpoint import checkpoint as xla_checkpoint
+
+        def block_checkpoint(fn, *a, use_reentrant=True):
+            return xla_checkpoint(fn.forward if isinstance(fn, torch.nn.Module) else fn, *a, use_reentrant=True)
+        transformer_mod.checkpoint = block_checkpoint
     ck = load(ckpt_path) if ckpt_path.exists() else None
     if ck is not None:
         model.load_state_dict(ck["model"])
@@ -164,7 +176,13 @@ def main_worker(index: int, args):
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": tc.weight_decay},
                              {"params": no_decay, "weight_decay": 0.0}],
                             lr=tc.lr, betas=(tc.beta1, tc.beta2), foreach=True)
-    ema = [p.detach().clone() for p in params]
+    # EMA weights: on the chip (every process), or in host RAM on the main process only (ema_on_host), updated every
+    # ema_every steps (frees 2.8 GB of each chip's 16 GB for the 700M model).
+    host_ema = tc.ema_on_host
+    if host_ema:
+        ema = [p.detach().to("cpu", copy=True) for p in params] if main_proc else []
+    else:
+        ema = [p.detach().clone() for p in params]
 
     step, tokens_seen, best_val, bad_evals = 0, 0, float("inf"), 0
     gen = torch.Generator().manual_seed(tc.seed + 1000 * rank)
@@ -174,14 +192,14 @@ def main_worker(index: int, args):
     if ck is not None:
         saved_flags = [{k: g[k] for k in OPT_FLAGS if k in g} for g in ck["opt"]["param_groups"]]
         opt.load_state_dict(ck["opt"])
-        for g in opt.param_groups:  # the GPU run uses the fused CUDA AdamW; on XLA use the foreach version
+        for g in opt.param_groups:  # a GPU checkpoint may use the fused CUDA AdamW; on XLA use the foreach version
             g.update(foreach=True, fused=None, capturable=False)
         for st in opt.state.values():  # step counters on the CPU: AdamW then reads them without a device sync
             if "step" in st:
                 st["step"] = st["step"].detach().to("cpu", torch.float32)
         saved_ema = ck["ema"] if "ema" in ck else [ck["ema_state"][n] for n in names]
         for e, s in zip(ema, saved_ema):
-            e.copy_(s.to(dev))
+            e.copy_(s.to(e.device))
         step, tokens_seen, best_val = ck["step"], ck["tokens_seen"], ck["best_val"]
         bad_evals = ck.get("bad_evals", 0)
         scaler_state = ck.get("scaler")
@@ -197,7 +215,7 @@ def main_worker(index: int, args):
              "device": "tpu", "world_size": world, "torch": torch.__version__})
 
     val_batches = None
-    if main_proc:  # same windows as the GPU run (16 sequences per batch), so validation numbers are comparable
+    if main_proc:  # fixed windows (eval_batches x micro_batch sequences), so validation numbers are comparable
         val_batches = PretrainStream(tc.data_dir, "val", tc.data_mix, tc.micro_batch, S,
                                      tc.seed).fixed_batches(tc.eval_batches)
 
@@ -232,9 +250,9 @@ def main_worker(index: int, args):
     def evaluate(weights: list[torch.Tensor] | None) -> dict:
         backup = None
         if weights is not None:
-            backup = [p.detach().clone() for p in params]
+            backup = [p.detach().to("cpu", copy=True) if host_ema else p.detach().clone() for p in params]
             for p, w in zip(params, weights):
-                p.data.copy_(w)
+                p.data.copy_(w.to(dev))
         model.eval()
         g = torch.Generator().manual_seed(4321)  # same masks as scripts/train.py's evaluate()
         tot = torch.zeros((), device=dev)
@@ -256,7 +274,7 @@ def main_worker(index: int, args):
         model.train()
         if backup is not None:
             for p, b_ in zip(params, backup):
-                p.data.copy_(b_)
+                p.data.copy_(b_.to(dev))
             xm.mark_step()
         return out
 
@@ -271,6 +289,8 @@ def main_worker(index: int, args):
         return out
 
     run_start_step = step
+    if args.eval_first and main_proc:  # validation before any training, e.g. on a new phase's data mix
+        log({"event": "eval", "step": step, "at_start": True, "val_raw": evaluate(None), "val_ema": evaluate(ema)})
     last_ckpt = time.time()
     t_window, tok_window = time.time(), 0
     loss_acc = torch.zeros((), device=dev)
@@ -289,6 +309,8 @@ def main_worker(index: int, args):
                 logits = model(b["xt"], key_padding=b["kp"])
             loss, st = diffusion_loss(logits, b["x0"], b["mk"], b["t"], b["n"], None, cfg.diffusion.loss_weighting)
             (loss / accum).backward()
+            if accum > 1:
+                xm.mark_step()  # one compiled graph per micro-batch, run `accum` times (not one graph unrolled accum times)
             loss_acc = loss_acc + loss.detach()
             ce_acc = ce_acc + st["masked_ce"]
             acc_acc = acc_acc + st["masked_acc"]
@@ -299,9 +321,12 @@ def main_worker(index: int, args):
         gnorm = torch.nn.utils.clip_grad_norm_(params, tc.grad_clip)
         opt.step()
         opt.zero_grad(set_to_none=True)
-        torch._foreach_lerp_(ema, [p.detach() for p in params], 1 - tc.ema_decay)
+        if not host_ema:
+            torch._foreach_lerp_(ema, [p.detach() for p in params], 1 - tc.ema_decay)
         xm.mark_step()
         step += 1
+        if host_ema and main_proc and step % tc.ema_every == 0:
+            torch._foreach_lerp_(ema, [p.detach().cpu() for p in params], 1 - tc.ema_decay ** tc.ema_every)
 
         if step % tc.log_every == 0:
             if main_proc:
@@ -364,7 +389,8 @@ def main():
     ap.add_argument("configs", nargs="+")
     ap.add_argument("--max-steps-this-run", type=int, default=0, help="stop after N steps")
     ap.add_argument("--max-hours", type=float, default=0.0, help="save and exit after this long (Kaggle TPU: 9 h)")
-    ap.add_argument("--tokens-per-step", type=int, default=131_072, help="global batch; same as the GPU run")
+    ap.add_argument("--tokens-per-step", type=int, default=524_288, help="global batch in tokens")
+    ap.add_argument("--eval-first", action="store_true", help="log a validation result before training")
     args = ap.parse_args()
     if FAKE:
         main_worker(0, args)

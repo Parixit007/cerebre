@@ -13,18 +13,18 @@ import yaml
 @dataclass
 class ModelConfig:
     vocab_size: int = 16384
-    d_model: int = 640
-    n_layers: int = 18
-    n_heads: int = 10
+    d_model: int = 1536  # defaults = Cerebre 700M (configs/model_p7.yaml)
+    n_layers: int = 24
+    n_heads: int = 12
     ffn_mult: float = 8 / 3
     ffn_multiple_of: int = 64
-    max_seq_len: int = 512
+    max_seq_len: int = 1024
     rope_theta: float = 10000.0
     dropout: float = 0.0
     norm_eps: float = 1e-6
     qk_norm: bool = True
     gradient_checkpointing: bool = False
-    head_fp32: bool = True  # output head matmul in fp32; False = autocast dtype (fast on T4 tensor cores)
+    head_fp32: bool = True  # output head matmul in fp32; False = autocast dtype (bf16 on TPU, fp16 tensor cores)
 
     @property
     def head_dim(self) -> int:
@@ -48,7 +48,7 @@ class DiffusionConfig:
 
 @dataclass
 class TrainConfig:
-    run_name: str = "pretrain_p2"
+    run_name: str = "pretrain_p7"
     stage: str = "pretrain"  # "pretrain" or "sft"
     data_dir: str = "data/tokens/pretrain"
     out_dir: str = "runs"
@@ -66,6 +66,8 @@ class TrainConfig:
     beta2: float = 0.95
     grad_clip: float = 1.0
     ema_decay: float = 0.999
+    ema_on_host: bool = False         # TPU: keep the EMA weights in host RAM on the main process only
+    ema_every: int = 1                 # update the EMA every N steps (decay applied N times)
     precision: str = "bf16"        # "bf16" (Mac/Ampere), "fp16" (T4/P100, uses loss scaling) or "fp32"
     compile: bool | str = False    # False | "model" | "blocks" (torch.compile each block; CUDA only)
     eval_every: int = 250
@@ -84,7 +86,7 @@ class TrainConfig:
     sft_val: str = "data/sft/val.jsonl"
     tokens_per_micro: int = 2048     # SFT: micro-batch = tokens_per_micro // bucket_length
     early_stop_patience: int = 0     # evals without val improvement before stopping (0 = off)
-    # Duty cycle requested by the user: cap GPU busy time and rest the laptop periodically.
+    # Duty cycle for training on a laptop GPU (scripts/train.py): cap busy time and rest periodically.
     gpu_duty: float = 0.5            # fraction of wall time the GPU may be busy while working
     work_minutes: float = 15.0
     rest_minutes: float = 5.0

@@ -3,6 +3,7 @@
 Two copies run in parallel (Kaggle CPU sessions have only 4 vCPUs each):
   part A (euno-data-prep):     Simple Wikipedia + FineWeb-Edu shards 0-2 + English Wikipedia shards 0-11
   part B (euno-data-prep-tpu): FineWeb-Edu shards 3-5 + English Wikipedia shards 12-23
+Later, for the 700M model: part C (euno-data-prep-fineweb-c) FineWeb-Edu shards 6-9, part D (-d) shards 10-13.
 The trainer reads both outputs (PretrainStream accepts several data folders).
 
 Inputs : dataset <owner>/euno-code (code, trained tokenizer)
@@ -21,6 +22,8 @@ PART = "B"
 PLAN = {
     "A": {"simplewiki": True, "fineweb": [0, 1, 2], "enwiki": range(0, 12)},
     "B": {"simplewiki": False, "fineweb": [3, 4, 5], "enwiki": range(12, 24)},
+    "C": {"simplewiki": False, "fineweb": [6, 7, 8, 9], "enwiki": range(0)},
+    "D": {"simplewiki": False, "fineweb": [10, 11, 12, 13], "enwiki": range(0)},
 }[PART]
 T0 = time.time()
 
@@ -84,6 +87,25 @@ def main():
         shutil.rmtree(raw / s, ignore_errors=True)
 
     # 2) English Wikipedia (shards are ordered by article age)
+    if len(PLAN["enwiki"]) == 0:
+        sources_tok = sources
+    else:
+        sources_tok = sources + ["enwiki"]
+        enwiki(raw, clean, fetch, workers)
+    shutil.rmtree(raw, ignore_errors=True)
+
+    # 3) Tokenize with the tokenizer trained on the Mac (identical ids everywhere)
+    sh(f"{sys.executable} scripts/tokenize_pretrain.py --clean {clean} --out {out} "
+       f"--tokenizer data/tokenizer/tokenizer.json --sources {','.join(sources_tok)}")
+    for f in clean.glob("stats_*.json"):
+        shutil.copy(f, out / f.name)
+    shutil.rmtree(clean, ignore_errors=True)
+    sh(f"ls -la {out} && cat {out}/meta.json")
+    print(f"done in {(time.time() - T0) / 3600:.2f} h", flush=True)
+
+
+def enwiki(raw, clean, fetch, workers):
+    from huggingface_hub import HfApi
     api = HfApi()
     en = sorted(f.path for f in api.list_repo_tree("wikimedia/wikipedia", repo_type="dataset",
                                                    path_in_repo="20231101.en") if f.path.endswith(".parquet"))
@@ -93,16 +115,6 @@ def main():
     for d in raw.rglob(".cache"):
         shutil.rmtree(d, ignore_errors=True)
     sh(f"{sys.executable} scripts/prepare_pretrain.py --raw {raw} --out {clean} --sources enwiki --workers {workers}")
-    shutil.rmtree(raw, ignore_errors=True)
-
-    # 3) Tokenize with the tokenizer trained on the Mac (identical ids everywhere)
-    sh(f"{sys.executable} scripts/tokenize_pretrain.py --clean {clean} --out {out} "
-       f"--tokenizer data/tokenizer/tokenizer.json --sources {','.join(sources + ['enwiki'])}")
-    for f in clean.glob("stats_*.json"):
-        shutil.copy(f, out / f.name)
-    shutil.rmtree(clean, ignore_errors=True)
-    sh(f"ls -la {out} && cat {out}/meta.json")
-    print(f"done in {(time.time() - T0) / 3600:.2f} h", flush=True)
 
 
 if __name__ == "__main__":

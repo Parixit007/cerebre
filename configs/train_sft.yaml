@@ -1,8 +1,8 @@
 # Stage 2: conversational fine-tuning (prompt clean, response masked).
 train:
-  run_name: sft_p2
+  run_name: sft_p7
   stage: sft
-  init_from: runs/pretrain_p2/last_ema_fp16.pt
+  init_from: runs/pretrain_p7/last_ema_fp16.pt   # EMA weights of the 700M pretraining run
   sft_train: data/sft/train.jsonl
   sft_val: data/sft/val.jsonl
   seq_len: 512

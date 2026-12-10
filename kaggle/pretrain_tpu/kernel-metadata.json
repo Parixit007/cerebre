@@ -15,7 +15,13 @@
   "kernel_sources": [
     "parixitsinghbalot/euno-data-prep",
     "parixitsinghbalot/euno-data-prep-tpu",
-    "parixitsinghbalot/euno-ckpt-relay"
+    "parixitsinghbalot/euno-data-prep-books",
+    "parixitsinghbalot/euno-data-prep-wiki-a",
+    "parixitsinghbalot/euno-data-prep-wiki-b",
+    "parixitsinghbalot/euno-data-prep-pg19-a",
+    "parixitsinghbalot/euno-data-prep-pg19-b",
+    "parixitsinghbalot/euno-data-prep-fineweb-c",
+    "parixitsinghbalot/euno-data-prep-fineweb-d"
   ],
   "docker_image_pinning_type": "latest",
   "machine_shape": "TpuV5E8"

@@ -1,11 +1,12 @@
-"""Kaggle CPU notebook: high-quality "annealing" data for after the main 40,000-step Stage 1 run.
+"""Kaggle CPU notebook (euno-data-prep-books): extra high-quality text.
 
 Sources (all legal to train on):
+  fineweb_hq  FineWeb-Edu pages with the top educational scores (int_score >= 4) from shards 006-007. The 700M
+              mix uses it at 5%; the same pages are also in euno-data-prep-fineweb-c (shards 6-9), so this works
+              as an upsample of the best pages.
   openstax    OpenStax textbooks (English), CNXML from github.com/openstax/osbooks-*; only collections whose
-              licence is CC BY (no NC/ND) are kept
-  books       Project Gutenberg books via PG-19 (public domain; dataset Apache-2.0), one random sample of books
-  fineweb_hq  FineWeb-Edu pages the model has never seen (shards 006-007; 000-005 were used in Stage 1),
-              keeping only the top educational scores (int_score >= 4)
+              licence is CC BY (no NC/ND) are kept. Not in the 700M mix.
+  books       a random sample of PG-19 books. Not in the 700M mix (euno-data-prep-pg19-a/b have every PG-19 book).
 
 Inputs : dataset <owner>/euno-code (code, trained tokenizer)
 Output : /kaggle/working/tokens/{openstax,books,fineweb_hq}_{train,val}.bin + meta.json + samples_*.txt
@@ -39,7 +40,7 @@ OPENSTAX_REPOS = [  # English textbooks only (Spanish/Polish editions and the pl
     "workplace-software-skills", "world-history", "writing-guide",
 ]
 PG19_SHARD = "data/train-00000-of-00023-5263dc4323e881d2.parquet"
-PG19_BOOKS = 1100            # ~100M tokens
+PG19_BOOKS = 1100            # ~111M tokens
 FINEWEB_SHARDS = [6, 7]
 CN, MM = "{http://cnx.rice.edu/cnxml}", "{http://www.w3.org/1998/Math/MathML}"
 

@@ -1,6 +1,8 @@
 """Cerebre trainer (pretraining and SFT). Resumes automatically from runs/<run_name>/ckpt_last.pt.
 
-    caffeinate -i .venv/bin/python scripts/train.py configs/model_p2.yaml configs/train_pretrain.yaml
+    .venv/bin/python scripts/train.py configs/model_p7.yaml configs/train_sft.yaml
+
+GPU / Apple-silicon trainer; pretraining of the 700M model runs on TPU (scripts/train_tpu.py).
 
 Ctrl-C saves a checkpoint and exits cleanly; run the same command again to resume.
 """
@@ -313,7 +315,9 @@ def main():
     t_window, tok_window, busy_window = time.time(), 0, 0.0
     def should_stop() -> bool:
         """All ranks must agree, or the next gradient all-reduce deadlocks."""
-        stop = STOP or (args.max_hours > 0 and time.time() - t_start > args.max_hours * 3600)
+        # A file named STOP in the run folder also ends the run cleanly (a remote Windows machine has no Ctrl-C).
+        stop = (STOP or (args.max_hours > 0 and time.time() - t_start > args.max_hours * 3600)
+                or (run_dir / "STOP").exists())
         if ddp:
             flag = torch.tensor([1.0 if stop else 0.0], device=dev)
             dist.all_reduce(flag, op=dist.ReduceOp.MAX)
@@ -405,6 +409,8 @@ def main():
     if main_proc:
         save_weights_fp16(ema_state(), run_dir / "last_ema_fp16.pt", {"step": step, "config": cfg.to_dict()})
     log({"event": "stopped", "step": step, "tokens_seen": tokens_seen, "hours": round((time.time() - t_start) / 3600, 2)})
+    if main_proc and (run_dir / "STOP").exists():
+        (run_dir / "STOP").unlink()  # consumed: the next start runs normally
     if ddp:
         dist.barrier()
         dist.destroy_process_group()

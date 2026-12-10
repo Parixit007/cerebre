@@ -8,11 +8,11 @@ from cerebre.special_tokens import MASK_ID, PAD_ID
 TINY = ModelConfig(vocab_size=64, d_model=64, n_layers=2, n_heads=4, max_seq_len=32)
 
 
-def test_p2_param_count():
+def test_default_is_700m():
     with torch.device("meta"):
         m = CerebreDenoiser(ModelConfig())
     n = m.num_params()
-    assert 95e6 < n < 105e6, n
+    assert 700e6 < n < 710e6, n
 
 
 def test_shapes_and_never_predict_mask():

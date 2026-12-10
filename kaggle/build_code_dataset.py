@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "kaggle" / "build" / "euno-code"
-INCLUDE_DIRS = ["cerebre", "scripts", "configs", "data_static", "kaggle/pretrain", "kaggle/data_prep"]
+INCLUDE_DIRS = ["cerebre", "scripts", "configs", "data_static", "kaggle/pretrain_tpu", "kaggle/data_prep"]
 INCLUDE_FILES = ["pyproject.toml", "README.md", "docs/DESIGN.md", "data/tokenizer/tokenizer.json",
                  "data/tokenizer/report.json", "data/sft/train.jsonl", "data/sft/val.jsonl",
                  "data/sft/test.jsonl", "data/sft/stats.json"]
